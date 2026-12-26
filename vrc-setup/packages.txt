@@ -1,0 +1,9 @@
+# 默认安装到每个改模工程的工具包，每行一个：包名 说明
+nadena.dev.modular-avatar Modular Avatar：把服装、发型和菜单装到素体上，不修改原文件
+jp.lilxyzw.liltoon lilToon：多数素体和服装使用的着色器
+jp.shiranui-isuzu.unity-mcp Unity MCP：让 Agent 操作 Unity
+com.anatawa12.avatar-optimizer AAO：构建时自动优化网格和组件
+d4rkpl4y3r.d4rkavataroptimizer d4rkAvatarOptimizer：构建时合并材质和网格
+dev.limitex.avatar-compressor Avatar Compressor：构建时压缩贴图
+com.anatawa12.continuous-avatar-uploader Continuous Avatar Uploader：一次上传多个形象
+vrchat.blackstartx.gesture-manager Gesture Manager：在 Unity 里试用菜单和表情
