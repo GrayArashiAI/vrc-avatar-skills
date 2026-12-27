@@ -11,6 +11,7 @@
 //          light = "俯角,方向,强度,环境光"，settle = 等待物理静止的秒数
 //   close  退出 play 之后运行。还原 play 设置，删除临时场景
 const string TempScene = "Assets/vrc-cover-temp.unity"; const string Key = "vrc-cover.";
+const string Saved = "Library/vrc-cover-play.txt";   // 原来的 play 设置。存成文件，Unity 中途崩溃后也能还原
 string Arg(string k) => args[k] == null ? "" : args[k].ToString();
 float Num(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
 float Opt(string k, float d) => Arg(k) == "" ? d : Num(Arg(k));
@@ -61,8 +62,9 @@ var step = Arg("step");
 if (step == "open") {
     if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) throw new Exception("Unity 正在 play 或编译，请稍后再运行");
     var unsaved = Opened().Where(s => s.isDirty || s.path == "").Select(s => s.name == "" ? "未命名场景" : s.name).ToArray(); if (unsaved.Length > 0) throw new Exception("场景有未保存的改动，请用户先保存: " + string.Join(", ", unsaved));
-    if (SessionState.GetString(Key + "options", "") == "") {
-        var start = UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene; SessionState.SetString(Key + "start", start ? AssetDatabase.GetAssetPath(start) : ""); SessionState.SetString(Key + "options", ((int)EditorSettings.enterPlayModeOptions).ToString());
+    if (!System.IO.File.Exists(Saved)) {
+        var start = UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene;
+        System.IO.File.WriteAllLines(Saved, new[] { EditorSettings.enterPlayModeOptionsEnabled.ToString(), ((int)EditorSettings.enterPlayModeOptions).ToString(), start ? AssetDatabase.GetAssetPath(start) : "" });
     }
     var active = SceneManager.GetActiveScene(); var s = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Additive);
     try {
@@ -71,20 +73,21 @@ if (step == "open") {
         var c = new GameObject("Cam").AddComponent<Camera>(); c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = new Color(.45f, .45f, .48f); c.fieldOfView = 26; c.nearClipPlane = .05f; c.farClipPlane = 15;
         if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(s, TempScene)) throw new Exception("临时场景没有保存");
     } finally { SceneManager.SetActiveScene(active); UnityEditor.SceneManagement.EditorSceneManager.CloseScene(s, true); }
-    EditorSettings.enterPlayModeOptions &= ~EnterPlayModeOptions.DisableSceneReload;   // 不重新加载场景时，play 不会从临时场景开始
+    // 重新加载脚本会清掉 SDK 面板的登录状态，所以关闭。场景需要重新加载，否则 play 不会从临时场景开始
+    EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
     UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(TempScene);
     return "可以进入 play";
 }
 if (step == "close") {
     if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("请先退出 play: isuzu-unity-cli call play_mode_stop");
-    var options = SessionState.GetString(Key + "options", "");
-    if (options != "") {
-        var start = SessionState.GetString(Key + "start", ""); UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene = start == "" ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(start);
-        EditorSettings.enterPlayModeOptions = (EnterPlayModeOptions)int.Parse(options); SessionState.EraseString(Key + "options"); SessionState.EraseString(Key + "start");
-        AssetDatabase.SaveAssets();   // 进入 play 时 Unity 已经把临时的 play 设置写进文件，这里写回原来的
+    var restored = System.IO.File.Exists(Saved);
+    if (restored) {
+        var old = System.IO.File.ReadAllLines(Saved); UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene = old[2] == "" ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(old[2]);
+        EditorSettings.enterPlayModeOptions = (EnterPlayModeOptions)int.Parse(old[1]); EditorSettings.enterPlayModeOptionsEnabled = bool.Parse(old[0]);
+        System.IO.File.Delete(Saved); AssetDatabase.SaveAssets();   // 进入 play 时 Unity 已经把临时的 play 设置写进文件，这里写回原来的
     }
     AssetDatabase.DeleteAsset(TempScene);
-    return new { restored = options != "", scenes = Opened().Select(s => s.path + (s.isDirty ? "（有未保存的改动）" : "")).ToArray() };
+    return new { restored, scenes = Opened().Select(s => s.path + (s.isDirty ? "（有未保存的改动）" : "")).ToArray() };
 }
 if (!EditorApplication.isPlaying || SceneManager.GetActiveScene().path != TempScene) throw new Exception("请先运行 step=open，再进入 play");
 if (step == "place") {

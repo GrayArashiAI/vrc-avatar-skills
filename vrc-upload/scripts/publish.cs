@@ -72,6 +72,7 @@ async System.Threading.Tasks.Task<object> State() {
     await Confirm();
     var id = go ? go.GetComponent<VRC.Core.PipelineManager>()?.blueprintId ?? "" : ""; var button = Find<UnityEngine.UIElements.Button>("main-action-button"); var wait = new List<string>();
     var texts = UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.TextElement>(VRCSdkControlPanel.window.rootVisualElement).ToList().Where(t => t.worldBound.height > 0).ToList();
+    if (!VRC.Core.APIUser.IsLoggedIn) wait.Add("用户登录 SDK 面板");
     if (go && id == "" && string.IsNullOrWhiteSpace(Find<UnityEngine.UIElements.TextField>("content-name")?.value)) wait.Add("用户填写名字（首次上传）");
     if (go && id == "" && string.IsNullOrEmpty(Field(b, "_newThumbnailImagePath") as string)) wait.Add("用户选择缩略图（首次上传）");
     object online = null; if (id != "" && !Busy(b)) try { var a = await VRC.SDKBase.Editor.Api.VRCApi.GetAvatar(id, true); online = new { a.Name, a.Version, updated = a.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), a.ReleaseStatus }; } catch (Exception e) { online = "读取失败：" + e.Message; }
@@ -94,6 +95,9 @@ if (step == "open") {
     if (VRCSdkControlPanel.window && Field(VRCSdkControlPanel.window, "_builderPanel") is UnityEngine.UIElements.VisualElement panel && panel.childCount == 0) typeof(VRCSdkControlPanel).GetMethod("RenderTabs", bf).Invoke(VRCSdkControlPanel.window, null);
     for (var i = 0; i < 300 && Builder() == null; i++) await McpSnippet.Frames(1);
     var b = Builder(); if (b == null) return new { panel = "SDK 面板没有准备好，请检查面板状态后重新运行 open" };
+    // Unity 刚启动时，面板会自动登录，需要等几秒
+    for (var i = 0; i < 100 && !VRC.Core.APIUser.IsLoggedIn; i++) await System.Threading.Tasks.Task.Delay(100);
+    if (!VRC.Core.APIUser.IsLoggedIn) return new { panel = "还没有登录，请用户在 SDK 面板登录，然后重新运行 open" };
     // 等面板的列表里出现这个形象再选中。列表里还有已经销毁的形象时，选中会出错
     var want = go.GetComponent<VRC.SDKBase.VRC_AvatarDescriptor>();
     bool Listed() => Field(b, "_avatarSelector") is object x && Field(x, "_popupField") is UnityEngine.UIElements.PopupField<VRC.SDKBase.VRC_AvatarDescriptor> p && p.choices.Contains(want);
