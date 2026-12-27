@@ -91,7 +91,7 @@ if (step == "place") {
     var done = new List<string>(); scene = SceneManager.GetActiveScene();
     foreach (var path in list("avatars")) for (var k = 0; k < (int)Opt("copies", 1); k++) {
         guard(); var name = System.IO.Path.GetFileNameWithoutExtension(path) + (k == 0 ? "" : "#" + (k + 1)); foreach (var old in Placed().Where(g => g.name == name)) UnityEngine.Object.DestroyImmediate(old);
-        var x = Placed().Select(g => g.transform.position.x + 40).DefaultIfEmpty(0).Max();   // 间隔大于镜头的距离，其他形象不会入镜
+        var x = Placed().Select(g => g.transform.position.x + 20).DefaultIfEmpty(0).Max();   // 间隔大于镜头的距离，其他形象不会入镜
         var go = (GameObject)PrefabUtility.InstantiatePrefab(load(path), scene); PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         go.name = name; bake(go); go.transform.position = new Vector3(x, 0, 0);
         var an = go.GetComponent<Animator>(); if (!an || !an.isHuman) throw new Exception("需要 Humanoid 骨骼: " + name); an.runtimeAnimatorController = null; an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -103,7 +103,8 @@ if (step == "place") {
 }
 cam = GameObject.Find("Cam").GetComponent<Camera>(); cam.enabled = false; Light();
 if (step == "try") {
-    var gos = Copies(Arg("name")); var dir = Arg("out"); System.IO.Directory.CreateDirectory(dir); var skipped = new List<string>(); var clips = new List<(string path, AnimationClip clip)>();
+    var gos = Copies(Arg("name")); var dir = Arg("out"); System.IO.Directory.CreateDirectory(dir); if (System.IO.Directory.GetFiles(dir, "*.png").Length > 0) throw new Exception("文件夹里已有图片，编号会混在一起，请换一个: " + dir);
+    var skipped = new List<string>(); var clips = new List<(string path, AnimationClip clip)>();
     foreach (var p in list("anims").SelectMany(p => AssetDatabase.IsValidFolder(p) ? AssetDatabase.FindAssets("t:AnimationClip", new[] { p }).Select(AssetDatabase.GUIDToAssetPath).Distinct().OrderBy(x => System.Text.RegularExpressions.Regex.Replace(x, @"\d+", m => m.Value.PadLeft(6, '0'))) : (IEnumerable<string>)new[] { p })) {
         try { clips.Add((p, Clip(p))); } catch (Exception e) { skipped.Add(e.Message); }
     }

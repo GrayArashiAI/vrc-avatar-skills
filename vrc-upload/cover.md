@@ -24,8 +24,8 @@ isuzu-unity-cli call play_mode_play --project <工程文件夹名>
 bash "$R" cover step=place "avatars=$A" copies=5    # 放 5 个副本，试姿势更快。多个形象用 | 分隔
 
 # 试姿势：每个动画拍一张小图，再拼成带编号的图
-bash "$R" cover step=try name=<素体>_<形象> "anims=Assets/<店名>/<姿势文件夹>" "out=$T/try"
-python "$C" sheet "$T/try.png" "$T/try"
+bash "$R" cover step=try name=<素体>_<形象> "anims=Assets/<店名>/<姿势文件夹>" "out=$T/try1"     # 每次用一个新文件夹
+python "$C" sheet "$T/try1.png" "$T/try1"
 
 # 正式拍摄，背景透明
 bash "$R" cover step=shoot name=<素体>_<形象> "anim=Assets/<店名>/<姿势>.anim" "face=<形态键>=80" "out=$T/a1.png"
@@ -34,7 +34,7 @@ isuzu-unity-cli call play_mode_stop --project <工程文件夹名>
 bash "$R" cover step=close                          # 还原 play 设置，删除临时场景
 ```
 
-中途出错时也要运行最后两条。`shoot` 不写 `anim` 时保持现在的姿势，适合调整镜头和表情。常用的参数：
+中途出错或等用户回答时，也要运行最后两条，需要重拍时再从 `open` 开始。`shoot` 不写 `anim` 时保持现在的姿势，适合调整镜头和表情。常用的参数：
 
 | 参数 | 用途 |
 |---|---|
@@ -83,7 +83,7 @@ python "$C" sheet "$T/pick.png" A1="$T/a1_cover.png" A2="$T/a2_cover.png" A3="$T
 - `pattern`：背景的花纹，三个左右，颜色比背景稍浅或稍深。
 - `icons`：前面的装饰，默认位置依次是左上三个、右侧三个和左下的小图标。要改位置时写成 `{"icon": ["heart", "#45B8AB"], "x": 1140, "y": 470, "rotate": 0, "scale": 0.8}`，不需要的位置写 `null`。
 - `person`：调整人物，例如 `{"x": -20, "y": 0, "scale": 1.05, "rotate": 2}`，全部可以省略。
-- `title`：一到三行，字号自动计算。需要更大时写 `"titleWidth": 520`（标题的宽度，默认 480），需要其他字体时写 `font`。单独的 `&` 会自动缩小。
+- `title`：一到三行，字号自动计算。需要更大时写 `"titleWidth": 520`（标题的宽度，默认 480），需要其他字体时写 `font`。默认的圆润字体来自 Office，电脑上没有时使用系统的粗体。单独的 `&` 会自动缩小。
 - `tag`：标题下面的小标签，可以省略。
 
 图标从 `python "$C" icons "$T/icons.png"` 里选，图标后面依次写它的颜色。选和服装有关的，例如咖啡店制服用吐司和杯子。没有合适的图标时，可以在同样的位置写 SVG 代码，中心在 (0,0)，大小约 70×70。

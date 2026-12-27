@@ -91,7 +91,7 @@ if (step == "open") {
     if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(temp, TempScene)) throw new Exception("临时场景没有保存成功: " + TempScene);
     VRC.SDKBase.Editor.VRCSettings.ActiveWindowPanel = 1; EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
     // 面板已经打开并停在其他页签时，只改设置不会切换页签。进入 play 时 SDK 也会切到账号页
-    if (Field(VRCSdkControlPanel.window, "_builderPanel") is UnityEngine.UIElements.VisualElement panel && panel.childCount == 0) typeof(VRCSdkControlPanel).GetMethod("RenderTabs", bf).Invoke(VRCSdkControlPanel.window, null);
+    if (VRCSdkControlPanel.window && Field(VRCSdkControlPanel.window, "_builderPanel") is UnityEngine.UIElements.VisualElement panel && panel.childCount == 0) typeof(VRCSdkControlPanel).GetMethod("RenderTabs", bf).Invoke(VRCSdkControlPanel.window, null);
     for (var i = 0; i < 300 && Builder() == null; i++) await McpSnippet.Frames(1);
     var b = Builder(); if (b == null) return new { panel = "SDK 面板没有准备好，请检查面板状态后重新运行 open" };
     // 等面板的列表里出现这个形象再选中。列表里还有已经销毁的形象时，选中会出错

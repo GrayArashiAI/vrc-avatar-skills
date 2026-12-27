@@ -74,10 +74,13 @@ def make(path):
 def sheet(out, sources, cols, rows, width):
     items = []
     for s in sources:
-        label, eq, p = s.partition("=")
-        if not eq:
-            label, p = "", s
-        p, _, box = p.partition("@")
+        label, box = "", None
+        if not Path(s).exists():   # 路径本身也可能带有 = 和 @
+            label, p = s.split("=", 1) if "=" in s else ("", s)
+            if m := re.fullmatch(r"(.+)@([\d.]+(?:,[\d.]+){3})", p):
+                p, box = m[1], m[2]
+        else:
+            p = s
         for f in sorted(Path(p).glob("*.png")) if Path(p).is_dir() else [Path(p)]:
             w, h = size = png_size(f)
             items.append({"label": label or f.stem.split("_")[0], "image": f.resolve().as_uri(), "size": size, "box": [float(x) for x in box.split(",")] if box else [0, 0, w, h]})
