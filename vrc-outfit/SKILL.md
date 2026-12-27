@@ -72,7 +72,7 @@ bash "$R" inspect "path=$A/Outfits/Outfit/Outfit.prefab" "out=$T/parts.png"
 | 侧发、双马尾，以及头饰上垂下来的丝带和流苏 | 写进 `visible`，让用户在第一人称也能看到。前发一直挡在眼前，不加；帽子、头顶的头饰和后发在第一人称看不到，也不加 | 从 `headBones` 里选择骨骼 |
 | 没有骨骼绑定的配件 | 写进 `attach` | |
 
-- `visible` 使用 MA Visible Head Accessory。骨骼在 PhysBone 链条的中间时它不会生效，要写链条的根骨骼；不能写根骨骼时，改用 VRC Head Chop，并且只用在网格不和头部共用三角形的配件上，否则第一人称会看到被拉长的面片。Modular Avatar 1.20.0 之前的版本在骨骼超过 32 个时也会失效，先更新再判断。
+- `visible` 使用 MA Visible Head Accessory，可以写 PhysBone 链条里的任何一根骨骼。没有包含 [modular-avatar#2288](https://github.com/bdunderscore/modular-avatar/pull/2288) 的版本会忽略链条中间的骨骼，1.20.0 之前的版本在骨骼超过 32 个时也会失效，先更新再判断。
 - 脚型不能只看鞋底是否平。凉鞋和厚底鞋也可能需要 `Foot_heels`，以 `fit` 和脚部截图为准。
 - 鞋和袜子都有开关时，两者都要能单独保证脚型正确。商品自带的设置经常只挂在其中一个上。
 - 服装和现成发型的头饰重合时，在服装的头饰上隐藏发型的头饰，路径写 `<发型名>/<部件>`，并把发型 prefab 写进 spec 的 `with`。不修改发型 prefab，因为其他形象也在使用它。

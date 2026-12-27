@@ -68,15 +68,10 @@ try {
         }
     }
     // 第一人称能看到的头发和头饰：在骨骼上挂 Visible Head Accessory
-    // 骨骼在 PhysBone 链条的中间时，Visible Head Accessory 不会生效。返回这条链的根骨骼，不在中间时返回 null
-    var bones = root.GetComponentsInChildren<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone>(true).Select(b => (b, r: b.rootTransform ? b.rootTransform : b.transform)).ToArray();
-    Func<Transform, Transform> chain = t => bones.Where(x => t != x.r && t.IsChildOf(x.r) && !x.b.ignoreTransforms.Any(i => i && t.IsChildOf(i))).Select(x => x.r).FirstOrDefault();
     foreach (var v in spec["visible"] ?? new Newtonsoft.Json.Linq.JArray()) {
         var t = root.transform.Find((string)v);
         if ((string)v == "" || !t) { errors.Add("找不到骨骼 " + v); continue; }
-        var had = t.GetComponentInParent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(true); var at = had ? had.transform : t; var start = chain(at);
-        if (start) { errors.Add($"{at.name} 在 PhysBone 链条的中间，第一人称可见不会生效，改写链条的根骨骼 {AnimationUtility.CalculateTransformPath(start, root.transform)}，或者手动使用 VRC Head Chop" + (had ? "。先移除已有的 Visible Head Accessory" : "")); continue; }
-        if (had) { log.Add("保留 " + t.name + ": 已经在第一人称可见"); continue; }
+        if (t.GetComponentInParent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(true)) { log.Add("保留 " + t.name + ": 已经在第一人称可见"); continue; }
         t.gameObject.AddComponent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(); log.Add("添加 " + t.name + ": 第一人称可见");
     }
     // 没有骨骼绑定的配件：保持现在的位置，跟随人形骨骼
