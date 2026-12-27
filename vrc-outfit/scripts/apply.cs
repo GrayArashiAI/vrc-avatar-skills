@@ -9,8 +9,9 @@ if (!AssetDatabase.LoadAssetAtPath<GameObject>(path)) throw new Exception("找�
 var log = new List<string>(); var errors = new List<string>();
 var root = PrefabUtility.LoadPrefabContents(path);
 try {
-    // spec 里的路径都相对于 avatar 根物体；服装自己的部件写成 <服装名>/<部件>
-    Func<string, Transform> find = p => p == root.name ? root.transform : p.StartsWith(root.name + "/") ? root.transform.Find(p.Substring(root.name.Length + 1)) : baseRoot.transform.Find(p);
+    // spec 里的路径都相对于 avatar 根物体；服装自己的部件写成 <服装名>/<部件>，with 里的发型写成 <发型名>/<部件>
+    var with = (spec["with"] ?? new Newtonsoft.Json.Linq.JArray()).Select(x => AssetDatabase.LoadAssetAtPath<GameObject>((string)x) ?? throw new Exception("找不到 prefab: " + x)).ToArray();
+    Func<string, Transform> find = p => p == root.name ? root.transform : p.StartsWith(root.name + "/") ? root.transform.Find(p.Substring(root.name.Length + 1)) : with.Where(w => p.StartsWith(w.name + "/")).Select(w => w.transform.Find(p.Substring(w.name.Length + 1))).FirstOrDefault(t => t) ?? baseRoot.transform.Find(p);
     // 服装自己的部件同时记录物体本身，之后重命名服装时引用不会失效；素体部件不在这个 prefab 里，只能记录路径
     var target = typeof(nadena.dev.modular_avatar.core.AvatarObjectReference).GetField("targetObject", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
     Func<string, nadena.dev.modular_avatar.core.AvatarObjectReference> reference = p => {
@@ -67,10 +68,15 @@ try {
         }
     }
     // 第一人称能看到的头发和头饰：在骨骼上挂 Visible Head Accessory
+    // 骨骼在 PhysBone 链条的中间时，Visible Head Accessory 不会生效。返回这条链的根骨骼，不在中间时返回 null
+    var bones = root.GetComponentsInChildren<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone>(true).Select(b => (b, r: b.rootTransform ? b.rootTransform : b.transform)).ToArray();
+    Func<Transform, Transform> chain = t => bones.Where(x => t != x.r && t.IsChildOf(x.r) && !x.b.ignoreTransforms.Any(i => i && t.IsChildOf(i))).Select(x => x.r).FirstOrDefault();
     foreach (var v in spec["visible"] ?? new Newtonsoft.Json.Linq.JArray()) {
         var t = root.transform.Find((string)v);
         if ((string)v == "" || !t) { errors.Add("找不到骨骼 " + v); continue; }
-        if (t.GetComponentInParent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(true)) { log.Add("保留 " + t.name + ": 已经在第一人称可见"); continue; }
+        var had = t.GetComponentInParent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(true); var at = had ? had.transform : t; var start = chain(at);
+        if (start) { errors.Add($"{at.name} 在 PhysBone 链条的中间，第一人称可见不会生效，改写链条的根骨骼 {AnimationUtility.CalculateTransformPath(start, root.transform)}，或者手动使用 VRC Head Chop" + (had ? "。先移除已有的 Visible Head Accessory" : "")); continue; }
+        if (had) { log.Add("保留 " + t.name + ": 已经在第一人称可见"); continue; }
         t.gameObject.AddComponent<nadena.dev.modular_avatar.core.ModularAvatarVisibleHeadAccessory>(); log.Add("添加 " + t.name + ": 第一人称可见");
     }
     // 没有骨骼绑定的配件：保持现在的位置，跟随人形骨骼

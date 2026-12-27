@@ -48,11 +48,20 @@ stage(() => {
         }
         if (show.Length == 0) { log.Add(m.name + ": 没有可以拍摄的部件"); continue; }
         foreach (var r in renderers) { r.enabled = show.Contains(r); r.sharedMaterials = original[r].Select(x => x && swap.TryGetValue(x, out var to) ? to : x).ToArray(); }
-        // 按部位选择角度：鞋从斜上方拍，袜子从斜前方拍，带袖子的上衣从正面拍并放下手臂
+        // 按部位选择角度：鞋从斜上方拍，袜子从斜前方拍，带袖子的上衣从正面拍并放下手臂，垂袖很长时手臂平举
+        foreach (var a in arms) a.t.localRotation = a.rot;
         var whole = box[show[0]]; foreach (var r in show) whole.Encapsulate(box[r]);
         var sleeve = show.OfType<SkinnedMeshRenderer>().Any(s => { var on = new HashSet<int>(s.bones.Select((b, i) => (b, i)).Where(x => x.b && arms.Any(a => x.b.IsChildOf(a.t))).Select(x => x.i)); var w = s.sharedMesh ? s.sharedMesh.boneWeights : new BoneWeight[0]; return w.Count(x => on.Contains(x.boneIndex0)) > w.Length * .1f; });
-        var view = views.TryGetValue(m.name, out var given) ? given.Select(float.Parse).ToArray() : hips && whole.max.y < hips.position.y && whole.min.y < hips.position.y * .4f ? (whole.size.y < hips.position.y * .3f ? new[] { 40f, 35 } : new[] { 50f, 20 }) : sleeve ? new[] { 0f, 0, 50 } : new[] { 25f, 5 };
-        foreach (var a in arms) a.t.localRotation = a.rot;
+        // 振袖放下手臂后会在身前交叉。袖子里离手臂较远（超过上臂长度的 0.8 倍）的面积占 20% 以上时算长垂袖，普通袖子和斗篷在 16% 以下
+        float cloth = 0, hang = 0;
+        if (sleeve) foreach (var s in show.OfType<SkinnedMeshRenderer>().Where(s => s.sharedMesh && s.sharedMesh.boneWeights.Length > 0)) {
+            var v = points(s); var t = s.sharedMesh.triangles; var w = s.sharedMesh.boneWeights;
+            foreach (var a in arms) {
+                var on = new HashSet<int>(s.bones.Select((b, i) => (b, i)).Where(x => x.b && x.b.IsChildOf(a.t)).Select(x => x.i)); var axis = a.next.position - a.t.position;
+                for (var i = 0; i < t.Length; i += 3) { if (!on.Contains(w[t[i]].boneIndex0)) continue; var f = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).magnitude; cloth += f; if (Vector3.Cross(v[t[i]] - a.t.position, axis).magnitude > axis.sqrMagnitude * .8f) hang += f; }
+            }
+        }
+        var view = views.TryGetValue(m.name, out var given) ? given.Select(float.Parse).ToArray() : hips && whole.max.y < hips.position.y && whole.min.y < hips.position.y * .4f ? (whole.size.y < hips.position.y * .3f ? new[] { 40f, 35 } : new[] { 50f, 20 }) : sleeve ? new[] { 0f, 0, hang > cloth * .2f ? 0 : 50 } : new[] { 25f, 5 };
         if (view.Length > 2) foreach (var a in arms) { var side = Mathf.Sign(a.t.position.x - go.transform.position.x); var target = Quaternion.AngleAxis(-view[2] * side, Vector3.forward) * Vector3.right * side; a.t.rotation = Quaternion.FromToRotation(a.next.position - a.t.position, target) * a.t.rotation; }
         var dir = Quaternion.Euler(-(view.Length > 1 ? view[1] : 0), view[0], 0) * Vector3.forward; var rot = Quaternion.LookRotation(-dir); var frame = bounds(show.SelectMany(points), Quaternion.Inverse(rot));
         cam.transform.SetPositionAndRotation(rot * frame.center + dir * (Mathf.Max(frame.size.x, frame.size.y) * 1.15f / 2 / Mathf.Tan(cam.fieldOfView / 2 * Mathf.Deg2Rad) + frame.size.z / 2), rot); light.transform.rotation = rot * Quaternion.Euler(25, -20, 0);
