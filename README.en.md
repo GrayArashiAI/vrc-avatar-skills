@@ -6,6 +6,10 @@ These skills let an AI agent help you customize VRChat avatars. The agent can fi
 
 A skill is a set of instructions and scripts that an AI agent reads. These skills work with agents that support [Agent Skills](https://agentskills.io), such as Claude Code, Codex, Cursor, and Gemini CLI. You can start without any Unity experience. The agent guides you step by step, beginning with the software you need to install.
 
+<img src="images/cover.png" width="480" alt="Example thumbnail">
+
+A thumbnail made with `vrc-upload`. The avatar is "エク" (Eku) by sep-neko-ya. The outfit and hairstyle are from "ミルフィ" (Milfy) by PLUSONE.
+
 ## Installation
 
 Send this message to your agent:
@@ -44,6 +48,7 @@ After installation, tell the agent what you want to do:
 | "Which hairstyle goes with this outfit?" | Shows several hairstyles in one picture so you can choose |
 | "Check it before I upload" | Runs a test build, compares colors before and after the build, and lists errors and synced parameter usage |
 | "Upload this avatar" | Opens the SDK panel and starts the upload |
+| "Make a thumbnail for this avatar" | Tries several poses for you to choose from, then adds a background and a title. For an avatar you have already uploaded, it can replace just the thumbnail |
 | "What changed since the last upload?" | Lists the changes and the avatars that need to be uploaded again |
 
 ## Features
@@ -61,7 +66,7 @@ After installation, tell the agent what you want to do:
 | [`vrc-setup`](vrc-setup/SKILL.md) | Install software, create projects, install and update packages, import assets |
 | [`vrc-avatar`](vrc-avatar/SKILL.md) | Folder structure, naming, and editing rules, and a check for project errors |
 | [`vrc-outfit`](vrc-outfit/SKILL.md) | Fit outfits and hairstyles, build toggles and menu icons, check for clipping, combine them into finished avatars |
-| [`vrc-upload`](vrc-upload/SKILL.md) | Check before uploading, upload, manage blueprint IDs, save snapshots and change logs |
+| [`vrc-upload`](vrc-upload/SKILL.md) | Check before uploading, upload, manage blueprint IDs, make thumbnails, save snapshots and change logs |
 
 The skills call each other, so install all of them together.
 
@@ -103,6 +108,6 @@ These skills rely on the following tools. Thank you to their authors. The packag
 
 ## License
 
-[MIT](LICENSE). The license covers only the files in this repository. It does not cover the tools above or the avatars and outfits you buy.
+[MIT](LICENSE). The license covers only the files in this repository. It does not cover the tools above or the avatars and outfits you buy, including those shown in the example image.
 
 This is a personal project and is not affiliated with VRChat Inc.

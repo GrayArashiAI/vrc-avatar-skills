@@ -25,6 +25,7 @@ description: 维护 VRChat 改模工程（Unity 加 Modular Avatar）时的约�
 | 更新工具包 | 由用户决定时间 | 见 vrc-setup 的「更新」 |
 | 删除资产 | 列出清单，用户同意后再删 | 用 `audit.py` 确认没有被使用，再用 `AssetDatabase.MoveAssetToTrash` 移到回收站 |
 | 上传 | 用户明确要求上传某个形象时才上传 | 见 vrc-upload 的「上传」 |
+| 封面 | 用户要求时才做，给出几个姿势由用户选。替换线上的封面需要用户同意 | 见 vrc-upload 的「封面」 |
 | 蓝图 ID | 自动检查并写回 prefab，有冲突时问用户 | 见 vrc-upload 的「蓝图 ID」 |
 | 上传清单 | 新形象交付时询问 | 见 vrc-upload 的「一次上传多个形象」 |
 
@@ -57,6 +58,7 @@ Assets/<自有目录>/
     Outfits/<服装>/                一套服装一个文件夹
       <服装>.prefab                服装原 prefab 的 variant
       Materials/  Textures/  Icons/
+      Cover.png                    上传用的封面
     Hair/<发型>/<发型>.prefab      发型原 prefab 的 variant，材质放在同一文件夹
     Avatars/                       用来上传的成品
       <素体>_<形象>.prefab         Base 的 variant，加 1 个发型和 1 套服装

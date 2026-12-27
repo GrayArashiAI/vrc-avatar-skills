@@ -75,7 +75,7 @@ async System.Threading.Tasks.Task<object> State() {
     if (go && id == "" && string.IsNullOrWhiteSpace(Find<UnityEngine.UIElements.TextField>("content-name")?.value)) wait.Add("用户填写名字（首次上传）");
     if (go && id == "" && string.IsNullOrEmpty(Field(b, "_newThumbnailImagePath") as string)) wait.Add("用户选择缩略图（首次上传）");
     object online = null; if (id != "" && !Busy(b)) try { var a = await VRC.SDKBase.Editor.Api.VRCApi.GetAvatar(id, true); online = new { a.Name, a.Version, updated = a.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), a.ReleaseStatus }; } catch (Exception e) { online = "读取失败：" + e.Message; }
-    return new { selected = (Field(b, "_selectedAvatar") as UnityEngine.Object)?.name, blueprintId = !go ? "没有打开要上传的形象" : id == "" ? "空（首次上传）" : id, busy = Busy(b), result = SessionState.GetString("vrc-publish", "还没有结果"), build = b.BuildState.ToString(), upload = b.UploadState.ToString(), progress = texts.Where(t => t.name == "progress-text").Select(t => t.text).FirstOrDefault(), button = button == null ? null : button.text + (button.enabledInHierarchy ? "" : "（不可用）"), wait, online };
+    return new { selected = Field(b, "_selectedAvatar") is UnityEngine.Object sel && sel ? sel.name : null, blueprintId = !go ? "没有打开要上传的形象" : id == "" ? "空（首次上传）" : id, busy = Busy(b), result = SessionState.GetString("vrc-publish", "还没有结果"), build = b.BuildState.ToString(), upload = b.UploadState.ToString(), progress = texts.Where(t => t.name == "progress-text").Select(t => t.text).FirstOrDefault(), button = button == null ? null : button.text + (button.enabledInHierarchy ? "" : "（不可用）"), wait, online };
 }
 
 if (step == "open") {
@@ -90,9 +90,15 @@ if (step == "open") {
     var go = (GameObject)PrefabUtility.InstantiatePrefab(asset.gameObject, temp); go.transform.position = new Vector3(3, 0, 0);
     if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(temp, TempScene)) throw new Exception("临时场景没有保存成功: " + TempScene);
     VRC.SDKBase.Editor.VRCSettings.ActiveWindowPanel = 1; EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
+    // 面板已经打开并停在其他页签时，只改设置不会切换页签。进入 play 时 SDK 也会切到账号页
+    if (Field(VRCSdkControlPanel.window, "_builderPanel") is UnityEngine.UIElements.VisualElement panel && panel.childCount == 0) typeof(VRCSdkControlPanel).GetMethod("RenderTabs", bf).Invoke(VRCSdkControlPanel.window, null);
     for (var i = 0; i < 300 && Builder() == null; i++) await McpSnippet.Frames(1);
     var b = Builder(); if (b == null) return new { panel = "SDK 面板没有准备好，请检查面板状态后重新运行 open" };
-    VRC.SDK3A.Editor.VRCSdkControlPanelAvatarBuilder.SelectAvatar(go.GetComponent<VRC.SDKBase.VRC_AvatarDescriptor>()); Selection.activeGameObject = go;
+    // 等面板的列表里出现这个形象再选中。列表里还有已经销毁的形象时，选中会出错
+    var want = go.GetComponent<VRC.SDKBase.VRC_AvatarDescriptor>();
+    bool Listed() => Field(b, "_avatarSelector") is object x && Field(x, "_popupField") is UnityEngine.UIElements.PopupField<VRC.SDKBase.VRC_AvatarDescriptor> p && p.choices.Contains(want);
+    for (var i = 0; i < 300 && !Listed(); i++) await McpSnippet.Frames(1);
+    VRC.SDK3A.Editor.VRCSdkControlPanelAvatarBuilder.SelectAvatar(want); Selection.activeGameObject = go;
     // 上传成功后立即写回 ID，不依赖之后有没有运行 close。日志里的这一行供 upload.py 识别
     var root = System.IO.Path.GetDirectoryName(Application.dataPath);
     void Note(string text) => SessionState.SetString("vrc-publish", $"{DateTime.Now:HH:mm:ss} {text}");

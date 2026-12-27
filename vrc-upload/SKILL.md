@@ -1,6 +1,6 @@
 ---
 name: vrc-upload
-description: VRChat 改模工程上传前后的固定步骤：列出哪些形象需要重新上传、模拟构建并截图检查颜色和错误、用 SDK 面板上传、管理蓝图 ID（blueprintId）、上传后保存快照并写变更记录。不使用 git。用户说「要上传了」「怎么上传」「帮我上传」「加到上传清单」「蓝图 ID」「上传前检查一下」「上传好了」「哪些要重新上传」「上次之后改了什么」「记录一下」「恢复到之前的版本」时使用。
+description: VRChat 改模工程上传前后的固定步骤：列出哪些形象需要重新上传、模拟构建并截图检查颜色和错误、用 SDK 面板上传、管理蓝图 ID（blueprintId）、制作和替换封面（缩略图）、上传后保存快照并写变更记录。不使用 git。用户说「要上传了」「怎么上传」「帮我上传」「加到上传清单」「蓝图 ID」「做个封面」「换封面」「上传前检查一下」「上传好了」「哪些要重新上传」「上次之后改了什么」「记录一下」「恢复到之前的版本」时使用。
 ---
 
 # 上传前后的步骤
@@ -77,7 +77,7 @@ bash "$RUN" publish step=close                # 确认蓝图 ID 已经写回，�
 ```
 
 1. 运行 `open`，确认 `selected` 是要上传的形象，并记下 `online` 里的版本号。
-2. 首次上传时，请用户在面板里填写名字，并用「Select Image」或「Capture In Scene」设置缩略图。新形象默认是 Private，只有自己能使用。更新已有的形象时不用重新填写，名字和缩略图会保留。
+2. 首次上传时，请用户在面板里填写名字，并用「Select Image」或「Capture In Scene」设置缩略图。服装文件夹里有 `Cover.png` 时选择它。新形象默认是 Private，只有自己能使用。更新已有的形象时不用重新填写，名字和缩略图会保留。
 3. 运行 `start` 开始上传。
 4. 在后台等待，直到 `busy` 变成 `false`：
 
@@ -143,6 +143,10 @@ bash "$RUN" uploader "list=Assets/<自有目录>/<素体>/Avatars/Uploader_<素�
 - 开始上传时，打开的场景如果有未保存的改动，会被直接保存。`ready` 会提示这种情况，先让用户决定是否保留。
 - 一个形象失败时默认继续上传下一个，原因显示在窗口下方。全部结束后弹出「Finished Uploading Avatars!」时，`wait` 会自动点击「OK」并恢复原来的场景；如果弹窗没有被自动关闭，先用 `isuzu-unity-cli call editor_dialog_list --project <工程文件夹名>` 确认是这个提示，再运行 `isuzu-unity-cli call editor_dialog_press --project <工程文件夹名> --button OK --confirm true`。
 - 首次上传的形象也可以用这种方式。蓝图 ID 会自动写回 prefab，名字使用 prefab 的名字，缩略图自动拍摄，上传之后可以在 SDK 面板的「Builder」页修改并保存。
+
+## 封面
+
+用户要求做封面或换封面时，先读取 [cover.md](cover.md)。它包含选姿势、拍摄、合成背景和标题，以及不重新上传形象、只替换线上封面的方法。
 
 ## 上传后
 

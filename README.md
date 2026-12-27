@@ -6,6 +6,10 @@
 
 skill 是给 AI Agent 阅读的说明和脚本。这些 skill 适用于支持 [Agent Skills](https://agentskills.io) 的 Agent，例如 Claude Code、Codex、Cursor 和 Gemini CLI。没有用过 Unity 也可以开始，Agent 会从安装软件开始，一步一步带你操作。
 
+<img src="images/cover.png" width="480" alt="封面示例">
+
+用 `vrc-upload` 制作的封面。素体是 sep-neko-ya 的「エク」，服装和发型来自 PLUSONE 的「ミルフィ」。
+
 ## 安装
 
 把下面这段话发给你的 Agent：
@@ -44,6 +48,7 @@ npx skills add GrayArashiAI/vrc-avatar-skills -g
 | 「这套衣服配哪个发型好看」 | 把几个发型放在同一张图里，由你选择 |
 | 「上传前检查一下」 | 模拟构建，对比构建前后的颜色，列出错误和同步参数的用量 |
 | 「帮我上传这个形象」 | 打开 SDK 面板并开始上传 |
+| 「给这个形象做一张封面」 | 试拍几个姿势由你选择，加上背景和标题。已经上传的形象可以直接替换封面 |
 | 「上次上传之后改了什么」 | 列出改动，以及需要重新上传的形象 |
 
 ## 特点
@@ -61,7 +66,7 @@ npx skills add GrayArashiAI/vrc-avatar-skills -g
 | [`vrc-setup`](vrc-setup/SKILL.md) | 安装软件，新建工程，安装和更新工具包，导入素材 |
 | [`vrc-avatar`](vrc-avatar/SKILL.md) | 工程的文件夹结构、命名和修改规则，检查工程有没有错误 |
 | [`vrc-outfit`](vrc-outfit/SKILL.md) | 适配服装和发型，制作开关和菜单图标，检查穿模，组合形象 |
-| [`vrc-upload`](vrc-upload/SKILL.md) | 上传前检查，上传，管理蓝图 ID，保存快照和变更记录 |
+| [`vrc-upload`](vrc-upload/SKILL.md) | 上传前检查，上传，管理蓝图 ID，制作封面，保存快照和变更记录 |
 
 它们会互相调用，需要一起安装。
 
@@ -102,6 +107,6 @@ npx skills add GrayArashiAI/vrc-avatar-skills -g
 
 ## 许可证
 
-[MIT](LICENSE)。许可证只适用于这个仓库里的文件，不包含上面的工具，也不包含你购买的素体和服装。
+[MIT](LICENSE)。许可证只适用于这个仓库里的文件，不包含上面的工具，也不包含你购买的素体和服装，以及示例图里的素体和服装。
 
 这是个人项目，和 VRChat Inc. 没有关联。

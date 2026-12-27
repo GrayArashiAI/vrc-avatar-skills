@@ -1,0 +1,96 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#fff}svg{display:block}#sheet{display:grid}#sheet svg{background:#ccc}#sheet b{position:absolute;margin:8px;padding:2px 12px;border-radius:6px;background:#282830e0;color:#fff;font:bold 22px 'Segoe UI','Yu Gothic UI','Microsoft YaHei UI'}</style><body><script>
+// cover.py 使用的模板。DATA 由脚本填入
+const DATA=null;
+const f=n=>n.toFixed(1);
+// 图标：中心在 (0,0)，大约 70×70。参数是颜色
+// 枫叶：七个尖角
+function maple(c){const L=[[0,50],[40,45],[80,38],[122,24]];let a=[...L.slice().reverse().map(([d,l])=>[-d,l]).slice(0,3),...L];let p='';a.forEach(([d,l],i)=>{const q=d*Math.PI/180,tip=[Math.sin(q)*l,-Math.cos(q)*l];const v=(a0)=>{const r=a0*Math.PI/180;return[Math.sin(r)*15,-Math.cos(r)*15]};if(i==0){const s=v(d-22);p+=`M${f(s[0])} ${f(s[1])}`}
+ const side=(o,m)=>[Math.sin(q+o)*l*m,-Math.cos(q+o)*l*m];const s1=side(-.2,.62),s2=side(.2,.62);p+=`Q${f(s1[0])} ${f(s1[1])} ${f(tip[0])} ${f(tip[1])}`;const n=a[i+1]?(d+a[i+1][0])/2:d+22;const e=v(n);p+=`Q${f(s2[0])} ${f(s2[1])} ${f(e[0])} ${f(e[1])}`});
+ return `<g stroke="${c}" stroke-linejoin="round" stroke-linecap="round" fill="${c}"><path d="${p}Z" stroke-width="5"/><path d="M0 8Q3 26 -4 40" fill="none" stroke-width="5"/></g>`}
+// 橡果，带一张小脸
+function acorn(cap,nut,face){return `<g><path d="M0-34q1-10 9-13" fill="none" stroke="${cap}" stroke-width="6" stroke-linecap="round"/><path d="M-24-8Q-26 24 0 38Q26 24 24-8Z" fill="${nut}" stroke="${nut}" stroke-width="4" stroke-linejoin="round"/><path d="M-31-7Q-32-35 0-35Q32-35 31-7Q0 2-31-7Z" fill="${cap}" stroke="${cap}" stroke-width="4" stroke-linejoin="round"/>${face?`<g fill="${face}"><circle cx="-9" cy="10" r="3"/><circle cx="9" cy="10" r="3"/><path d="M-4 15q2 4 4 0q2 4 4 0" fill="none" stroke="${face}" stroke-width="2.2" stroke-linecap="round"/></g>`:''}</g>`}
+const spark=(c,s=1)=>`<path transform="scale(${s})" d="M0-40Q5-5 40 0Q5 5 0 40Q-5 5-40 0Q-5-5 0-40Z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>`;
+const star=(c)=>{let p='';for(let i=0;i<10;i++){const r=i%2?17:34,a=i*Math.PI/5;p+=(i?'L':'M')+f(Math.sin(a)*r)+' '+f(-Math.cos(a)*r)}return `<path d="${p}Z" fill="${c}" stroke="${c}" stroke-width="12" stroke-linejoin="round"/>`};
+const wing=(c)=>`<g fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round">${[-1,1].map(s=>`<path transform="scale(${s} 1)" d="M6 6Q10-26 40-28Q54-27 48-14Q52-4 40 0Q42 11 29 12Q26 22 6 6Z"/>`).join('')}</g>`;
+const crown=(c)=>`<path d="M-32 22L-36-18L-16-2L0-28L16-2L36-18L32 22Q0 30-32 22Z" fill="${c}" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>`;
+const heart=(c)=>`<path d="M0 26C-44-4-22-34 0-12C22-34 44-4 0 26Z" fill="${c}"/>`;
+// 海边
+const shell=(c,l)=>`<g stroke-linejoin="round" stroke-linecap="round"><path d="M-11 31L-36-4Q-44-20-29-24Q-26-38-12-34Q0-44 12-34Q26-38 29-24Q44-20 36-4L11 31Q0 37-11 31Z" fill="${c}" stroke="${c}" stroke-width="4"/><path d="M0 24L0-24M-6 24L-20-18M6 24L20-18" fill="none" stroke="${l}" stroke-width="4"/></g>`;
+const bubble=(c)=>`<g fill="none" stroke="${c}" stroke-linecap="round"><circle r="26" stroke-width="5"/><path d="M-14-6Q-11-15-3-17" stroke-width="5"/></g>`;
+const fish=(c,d)=>star(c)+`<g fill="${d}"><circle r="3.6"/><circle cy="-17" r="2.8"/><circle cx="16" cy="-5" r="2.8"/><circle cx="-16" cy="-5" r="2.8"/><circle cx="10" cy="14" r="2.8"/><circle cx="-10" cy="14" r="2.8"/></g>`;
+// 爱心、蝴蝶结、锁
+const bow=(c,l)=>`<g stroke-linejoin="round" stroke-linecap="round"><path d="M-6 6L-22 36L-10 32L-2 8ZM6 6L22 36L10 32L2 8Z" fill="${c}" stroke="${c}" stroke-width="4"/><path d="M0 0Q-18-26-38-22Q-46 0-38 18Q-18 20 0 0Q18 20 38 18Q46 0 38-22Q18-26 0 0Z" fill="${c}" stroke="${c}" stroke-width="5"/><path d="M-12-1Q-22-5-28-7M12-1Q22-5 28-7" fill="none" stroke="${l}" stroke-width="4"/><circle r="9" fill="${c}" stroke="${l}" stroke-width="4"/></g>`;
+const lock=(c,l)=>`<g><path d="M-14-8V-20Q-14-36 0-36Q14-36 14-20V-8" fill="none" stroke="${c}" stroke-width="8"/><path d="M0 34C-46 4-30-18-14-14Q-4-12 0-5Q4-12 14-14C30-18 46 4 0 34Z" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/><circle cy="4" r="5" fill="${l}"/><path d="M0 4V15" stroke="${l}" stroke-width="5" stroke-linecap="round"/></g>`;
+// 夜晚
+const moon=(c)=>`<path d="M8-34A34 34 0 1 0 34 10A28 28 0 0 1 8-34Z" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
+const cloud=(c)=>`<path d="M-30 18Q-46 16-44 2Q-42-12-27-11Q-22-28-5-26Q8-25 13-13Q30-18 37-5Q44 14 28 18Z" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
+const bolt=(c)=>`<path d="M8-38L-22 6H-3L-10 38L22-8H3Z" fill="${c}" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>`;
+// 符纸、绷带小幽灵、爪印
+const ofuda=(c,l)=>`<g stroke-linejoin="round" stroke-linecap="round"><rect x="-19" y="-40" width="38" height="80" rx="4" fill="${c}"/><g fill="none" stroke="${l}" stroke-width="3.6"><path d="M-10-30H10M0-30V-20"/><circle cy="-11" r="8"/><path d="M0-3V4M-10 6Q0 0 10 6Q0 14-10 20Q0 27 10 20M0 27V32"/></g></g>`;
+const ghostP='M-26 32V-6Q-26-36 0-36Q26-36 26-6V32Q20 24 13 32Q7 24 0 32Q-7 24-13 32Q-20 24-26 32Z';
+const ghost=(c,f,b)=>`<path d="${ghostP}" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>${f?`<ellipse cx="-9" cy="-9" rx="3.6" ry="5" fill="${f}"/><ellipse cx="9" cy="-9" rx="3.6" ry="5" fill="${f}"/><path d="M-4 2Q0 7 4 2" fill="none" stroke="${f}" stroke-width="3" stroke-linecap="round"/><circle cx="-17" cy="0" r="4" fill="${b}"/><circle cx="17" cy="0" r="4" fill="${b}"/>`:''}`;
+const mummy=(c,l,f,b)=>ghost(c,f,b)+`<g fill="none" stroke="${l}" stroke-width="3.2" stroke-linecap="round"><path d="M-22-23Q2-16 21-26M-27 12Q0 20 27 9M-27 22Q0 30 27 19"/></g>`;
+const paw=(c)=>`<g fill="${c}"><path d="M0-2Q18 0 21 17Q20 29 0 25Q-20 29-21 17Q-18 0 0-2Z"/><ellipse cx="-24" cy="-3" rx="7.5" ry="10" transform="rotate(-25 -24 -3)"/><ellipse cx="24" cy="-3" rx="7.5" ry="10" transform="rotate(25 24 -3)"/><ellipse cx="-9" cy="-18" rx="7.5" ry="10.5"/><ellipse cx="9" cy="-18" rx="7.5" ry="10.5"/></g>`;
+const bat=(c,f)=>`<path d="M0 16Q-7 8-15 13Q-18 3-28 9Q-32-4-46 0Q-40-22-14-18L-11-26L-4-18H4L11-26L14-18Q40-22 46 0Q32-4 28 9Q18 3 15 13Q7 8 0 16Z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>${f?`<circle cx="-5" cy="-7" r="2.6" fill="${f}"/><circle cx="5" cy="-7" r="2.6" fill="${f}"/>`:''}`;
+// 羽毛、雪花
+const feather=(c,l)=>`<g stroke-linecap="round" stroke-linejoin="round"><path d="M0 34Q-20 20-19-4Q-17-30 6-42Q20-24 17 0Q14 22 0 34Z" fill="${c}" stroke="${c}" stroke-width="4"/><path d="M-3 46Q-2 10 5-24M-1 16L-11 6M0 2L-10-9M1 14L11 5M2 0L11-9" fill="none" stroke="${l}" stroke-width="3.4"/></g>`;
+const snow=(c)=>`<g fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a})" d="M0 0V-34M-9-29L0-20L9-29M-7-14L0-8L7-14"/>`).join('')}</g>`;
+// 吐司、咖啡、煎蛋
+const toast=(c,k,f)=>`<path d="M-26 32Q-31 32-31 27V-2Q-40-10-34-22Q-28-34 0-34Q28-34 34-22Q40-10 31-2V27Q31 32 26 32Z" fill="${c}" stroke="${k}" stroke-width="7" stroke-linejoin="round"/>${f?`<circle cx="-10" cy="-2" r="3.2" fill="${f}"/><circle cx="10" cy="-2" r="3.2" fill="${f}"/><path d="M-4 5q2 4 4 0q2 4 4 0" fill="none" stroke="${f}" stroke-width="2.4" stroke-linecap="round"/><g fill="#F0A08A" opacity=".8"><circle cx="-18" cy="6" r="4"/><circle cx="18" cy="6" r="4"/></g>`:''}`;
+const cup=(c,l)=>`<g stroke-linecap="round" stroke-linejoin="round"><path d="M22-4Q40-6 37 9Q34 21 18 19" fill="none" stroke="${c}" stroke-width="7"/><path d="M-26-10H26Q27 28 8 32H-8Q-27 28-26-10Z" fill="${c}" stroke="${c}" stroke-width="5"/><path d="M-20-6H20" stroke="${l}" stroke-width="7"/><path d="M-9-22Q-15-29-9-35Q-4-40-9-46M7-22Q1-29 7-35Q12-40 7-46" fill="none" stroke="${c}" stroke-width="4.5"/></g>`;
+const egg=(c,y)=>`<path d="M-8-32Q12-38 22-22Q40-14 33 6Q34 26 12 27Q-4 38-19 25Q-39 20-34 0Q-37-22-8-32Z" fill="${c}" stroke="${c}" stroke-width="4"/><circle cx="1" cy="-3" r="13" fill="${y}"/><path d="M-5-8Q-2-12 3-11" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"/>`;
+// 小熊、创可贴
+const bear=(c,f)=>`<g fill="${c}"><circle cx="-22" cy="-21" r="12.5"/><circle cx="22" cy="-21" r="12.5"/><ellipse cy="3" rx="34" ry="29"/></g>${f?`<ellipse cy="11" rx="12" ry="9" fill="${f}" opacity=".16"/><circle cx="-13" cy="1" r="3.4" fill="${f}"/><circle cx="13" cy="1" r="3.4" fill="${f}"/><ellipse cy="8" rx="4" ry="3" fill="${f}"/><path d="M-6 13q3 5 6 0q3 5 6 0" fill="none" stroke="${f}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`:''}`;
+const band=(c,l)=>`<g transform="rotate(-38)"><rect x="-38" y="-14" width="76" height="28" rx="14" fill="${c}"/><rect x="-13" y="-14" width="26" height="28" fill="${l}"/><g fill="${c}"><circle cx="-5" cy="-5" r="2.4"/><circle cx="5" cy="-5" r="2.4"/><circle cx="-5" cy="5" r="2.4"/><circle cx="5" cy="5" r="2.4"/></g></g>`;
+// 猫咪、小鱼
+const cat=(c,f,b)=>`<path d="M-31 4L-30-31Q-29-36-24-33L-11-25Q0-28 11-25L24-33Q29-36 30-31L31 4Q31 29 0 29Q-31 29-31 4Z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>${f?`<circle cx="-12" cy="0" r="3.4" fill="${f}"/><circle cx="12" cy="0" r="3.4" fill="${f}"/><path d="M-6 8q3 5 6 0q3 5 6 0" fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round"/><path d="M-26 6L-38 3M-26 12L-37 14M26 6L38 3M26 12L37 14" stroke="${f}" stroke-width="2.2" stroke-linecap="round"/><g fill="${b}"><circle cx="-20" cy="9" r="4"/><circle cx="20" cy="9" r="4"/></g>`:''}`;
+const sakana=(c,l)=>`<path d="M-34 0Q-14-24 14-5L31-19Q37-20 35-13Q30 0 35 13Q37 20 31 19L14 5Q-14 24-34 0Z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><circle cx="-19" cy="-3" r="3.2" fill="${l}"/><path d="M-8-8Q-3 0-8 8" fill="none" stroke="${l}" stroke-width="3" stroke-linecap="round"/>`;
+// 樱花、手鞠
+const sakura=(c,l)=>`<g>${[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0-3C-19-12-18-32-7-38L0-31L7-38C18-32 19-12 0-3Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`).join('')}${l?[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0-3V-15" stroke="${l}" stroke-width="2.6" stroke-linecap="round"/><circle transform="rotate(${a})" cy="-17" r="2.6" fill="${l}"/>`).join(''):''}</g>`;
+const petal=(c)=>`<path d="M0 26C-24 8-22-20-8-30L0-21L8-30C22-20 24 8 0 26Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`;
+const bell=(c,l)=>`<g stroke-linecap="round" stroke-linejoin="round"><path d="M-7-30Q0-44 7-30" fill="none" stroke="${c}" stroke-width="6"/><circle r="28" fill="${c}"/><path d="M-27-4Q0 6 27-4" fill="none" stroke="${l}" stroke-width="4.5"/><circle cy="9" r="4.6" fill="${l}"/><path d="M0 11V25" stroke="${l}" stroke-width="4.5"/></g>`;
+const temari=(c,l,m)=>`<circle r="32" fill="${c}"/><g fill="none" stroke-linecap="round"><path d="M-31-6Q0-22 31-6M-31 6Q0 22 31 6" stroke="${l}" stroke-width="5"/><path d="M-6-31Q-22 0-6 31M6-31Q22 0 6 31" stroke="${m}" stroke-width="5"/></g><circle r="6" fill="${l}"/>`;
+// 名字: [画法, 每个颜色的用途]。写在后面的颜色有些可以省略，省略后不画脸
+const icons={maple:[maple,'主色'],acorn:[acorn,'帽 果实 脸'],spark:[c=>spark(c),'主色'],star:[star,'主色'],wing:[wing,'主色'],crown:[crown,'主色'],heart:[heart,'主色'],shell:[shell,'主色 线'],bubble:[bubble,'线'],fish:[fish,'主色 圆点'],bow:[bow,'主色 线'],lock:[lock,'主色 锁孔'],moon:[moon,'主色'],cloud:[cloud,'主色'],bolt:[bolt,'主色'],ofuda:[ofuda,'纸 字'],ghost:[ghost,'主色 脸 腮红'],mummy:[mummy,'主色 绷带 脸 腮红'],paw:[paw,'主色'],bat:[bat,'主色 眼睛'],feather:[feather,'主色 线'],snow:[snow,'主色'],toast:[toast,'面包 边 脸'],cup:[cup,'杯子 液面'],egg:[egg,'蛋白 蛋黄'],bear:[bear,'主色 脸'],band:[band,'主色 中间'],cat:[cat,'主色 脸 腮红'],sakana:[sakana,'主色 线'],sakura:[sakura,'花瓣 花蕊'],petal:[petal,'主色'],bell:[bell,'主色 线'],temari:[temari,'底色 线 线']};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const icon=v=>{if(typeof v==='string')return v;const i=icons[v[0]];if(!i)throw Error('没有图标 '+v[0]+'，用 icons 命令查看');return i[0](...v.slice(1))};
+const at=(x,y,r,s,g)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${g}</g>`;
+const svg=(w,h,s)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`;
+
+function cover(t){
+ const c=t.colors,cx=680,cy=470,R=400,p={x:0,y:0,scale:1,rotate:0,...t.person};
+ // 背景：斜排的小花纹
+ const set=t.pattern.map(icon);let pat='';for(let y=-20,row=0;y<960;y+=96,row++)for(let x=-40+(row%2)*75,i=0;x<1280;x+=150,i++)pat+=at(x,y,((i*37+row*53)%50)-25,.62,set[(i+row*2)%set.length])+`<circle cx="${x+75}" cy="${y}" r="7" fill="${c.dot||c.disc}"/>`;
+ // 花边圆盘
+ let sc=`<circle cx="${cx}" cy="${cy}" r="${R}"/>`;for(let i=0;i<28;i++){const a=i*Math.PI/14;sc+=`<circle cx="${f(cx+Math.cos(a)*R)}" cy="${f(cy+Math.sin(a)*R)}" r="47"/>`}
+ // 装饰图标的默认位置：左上三个，右侧三个，左下一个小的
+ const slots=[[150,150,-10,1.5],[278,264,12,1],[112,335,-10,1],[1116,128,12,1.2],[1134,325,10,1.05],[1130,612,-10,1.05],[200,440,0,.45]];
+ const deco=t.icons.map((v,k)=>{if(!v)return'';const o=v.icon?v:{icon:v},s=slots[k]||[600,450,0,1];return at(o.x??s[0],o.y??s[1],o.rotate??s[2],o.scale??s[3],icon(o.icon))}).join('');
+ // 标题：最后一行的位置固定，前面的行往上排。单独的 & 会缩小
+ const font=(t.font?esc(t.font)+',':'')+"'Cooper Black','HGS創英角ﾎﾟｯﾌﾟ体','HGP創英角ﾎﾟｯﾌﾟ体','Arial Rounded MT Bold','Segoe UI Black','Yu Gothic UI','Microsoft YaHei UI'";
+ const lines=size=>t.title.map((s,i)=>[esc(s).replace(/(^| )&amp;(?= |$)/g,`$1<tspan font-size="${f(size*.71)}">&amp;</tspan>`),791-(t.title.length-1-i)*size*.95]);
+ const text=(size,extra)=>lines(size).map(([s,y])=>`<text x="46" y="${f(y)}" ${extra}>${s}</text>`).join('');
+ const style=`font-family="${font}" style="font-synthesis:none;font-weight:900"`;
+ document.body.innerHTML=svg(1200,900,`<g id="m" ${style} font-size="100">${text(100,'')}</g>`);
+ const wide=Math.max(...[...document.querySelectorAll('#m text')].map(x=>x.getComputedTextLength()));
+ const size=t.size||Math.min(112,Math.floor(t.titleWidth*100/wide)),w=1500*p.scale,h=w*t.ratio;
+ document.body.innerHTML=svg(1200,900,`<defs><filter id="st" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feDropShadow dx="7" dy="10" stdDeviation="9" flood-color="${c.ink}" flood-opacity=".22"/></filter>
+<filter id="ds" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="${c.ink}" flood-opacity=".3"/></filter></defs>
+<rect width="1200" height="900" fill="${c.bg}"/>${pat}
+<g fill="${c.ring}" opacity=".28" transform="translate(8 12)">${sc}</g><g fill="${c.disc}">${sc}</g><circle cx="${cx}" cy="${cy}" r="${R-8}" fill="none" stroke="${c.ring}" stroke-width="4" stroke-dasharray="16 12" stroke-linecap="round" opacity=".75"/>
+<g filter="url(#ds)">${deco}</g>
+<g transform="rotate(${p.rotate} ${cx} 900)"><image href="${t.image}" x="${f(725+p.x-w/2)}" y="${f(922+p.y-h)}" width="${f(w)}" height="${f(h)}" filter="url(#st)"/></g>
+<g ${style} font-size="${size}" filter="url(#ds)" stroke-linejoin="round">${text(size,'fill="#fff" stroke="#fff" stroke-width="30"')}${text(size,`fill="${c.ink}"`)}</g>
+${t.tag?`<g transform="translate(56 826)" filter="url(#ds)" font-family="'Arial Rounded MT Bold','Segoe UI','Yu Gothic UI'" font-weight="bold" font-size="28" letter-spacing="5"><rect id="tag" height="46" rx="23" fill="${c.accent}" stroke="#fff" stroke-width="6"/><text id="tagt" x="34" y="33" fill="#fff">${esc(t.tag)}</text></g>`:''}`);
+ if(t.tag)document.getElementById('tag').setAttribute('width',f(document.getElementById('tagt').getComputedTextLength()+63));
+ return '标题字号 '+size;
+}
+function sheet(t){
+ document.body.innerHTML=`<div id="sheet" style="grid-template-columns:repeat(${t.cols},${t.width}px)">`+t.items.map(i=>`<div>${i.label?`<b>${esc(i.label)}</b>`:''}<svg width="${t.width}" height="${t.height}" viewBox="${i.box.join(' ')}">`+(i.image?`<image href="${i.image}" width="${i.size[0]}" height="${i.size[1]}"/>`:'')+`</svg></div>`).join('')+'</div>';return'';
+}
+function list(t){
+ const names=Object.keys(icons),color=['#E8707A','#FFF1E8','#6B3F33','#F3B33F'];
+ document.body.innerHTML=svg(t.w,t.h,`<rect width="100%" height="100%" fill="#CBD3F2"/><g text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei UI'" fill="#333">`+names.map((n,k)=>at(100+(k%8)*200,75+Math.floor(k/8)*170,0,1,at(0,0,0,1.2,icon([n,...color]))+`<text y="75" font-size="22" font-weight="bold">${n}</text><text y="97" font-size="16">${icons[n][1]}</text>`)).join('')+'</g>');return'';
+}
+(async()=>{try{const r={cover,sheet,list}[DATA.mode](DATA);await Promise.all([...document.querySelectorAll('image')].map(i=>{const m=new Image();m.src=i.getAttribute('href');return m.decode()}));console.log('COVER-OK '+r)}catch(e){console.log('COVER-ERROR '+e.message)}})();
+</script>
