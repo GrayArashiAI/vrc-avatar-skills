@@ -13,7 +13,7 @@ stage(() => {
     skins = skins.Where(s => s && s.enabled && s.gameObject.activeInHierarchy).OrderByDescending(s => s.sharedMesh.vertexCount).ToList();
     var skinMain = skins.ToDictionary(s => s, main);
     var bodyBones = new HashSet<Transform>(skins.SelectMany(s => skinMain[s]).Where(b => b));
-    var (moves, still, strike, region) = motion(go, bodyBones);
+    var (moves, posed, still, strike, region) = motion(go, bodyBones);
     // 裙摆等由 PhysBone 控制的部分在这里不会动，检查时忽略
     var swing = new HashSet<Transform>(physBones(go).Where(t => !bodyBones.Contains(t)));
     var alive = skins.ToDictionary(s => s, s => new HashSet<int>(s.sharedMesh.triangles));   // 没有三角形使用的顶点已经被删除
@@ -24,11 +24,8 @@ stage(() => {
         if (s.transform.parent == go.transform) continue;
         var m = main(s); if (m.Length == 0) continue; var tris = new List<int>(); var sheer = false;
         for (var k = 0; k < s.sharedMesh.subMeshCount; k++) {
-            var mat = k < s.sharedMaterials.Length ? s.sharedMaterials[k] : null;
-            if (mat && mat.shader.name.Contains("Transparent")) continue;   // 透明材质遮不住身体
-            if (mat && mat.shader.name.Contains("Cutout")) sheer = true;
-            var t = s.sharedMesh.GetTriangles(k);
-            for (var i = 0; i < t.Length; i += 3) { var b = m[t[i]]; if (!b || swing.Contains(b) || b.IsChildOf(head)) continue; tris.Add(t[i]); tris.Add(t[i + 1]); tris.Add(t[i + 2]); }
+            var t = s.sharedMesh.GetTriangles(k); var see = solid(s, k);   // 透明的地方遮不住身体，镂空的地方会透出皮肤
+            for (var i = 0; i < t.Length; i += 3) { var b = m[t[i]]; if (!b || swing.Contains(b) || b.IsChildOf(head) || see[i / 3].most < .9f) continue; sheer |= see[i / 3].least < .9f; tris.Add(t[i]); tris.Add(t[i + 1]); tris.Add(t[i + 2]); }
         }
         if (tris.Count == 0) continue;
         var holder = EditorUtility.CreateGameObjectWithHideFlags(s.name, HideFlags.HideAndDontSave, typeof(MeshCollider)); SceneManager.MoveGameObjectToScene(holder, scene);
@@ -56,7 +53,7 @@ stage(() => {
     {
         strike(0); var shells = new List<GameObject>();
         foreach (var s in go.GetComponentsInChildren<SkinnedMeshRenderer>().Where(s => s.enabled && s.sharedMesh && s.sharedMesh.vertexCount > 0 && s.transform.parent != go.transform)) {
-            var t = Enumerable.Range(0, s.sharedMesh.subMeshCount).Where(k => !(k < s.sharedMaterials.Length && s.sharedMaterials[k] && s.sharedMaterials[k].shader.name.Contains("Transparent"))).SelectMany(k => s.sharedMesh.GetTriangles(k)).ToArray(); if (t.Length == 0) continue;
+            var t = Enumerable.Range(0, s.sharedMesh.subMeshCount).SelectMany(k => { var x = s.sharedMesh.GetTriangles(k); var see = solid(s, k); return x.Where((_, i) => see[i / 3].least >= .9f); }).ToArray(); if (t.Length == 0) continue;
             var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = world(s).v, triangles = t }; trash.Add(m);
             var shell = EditorUtility.CreateGameObjectWithHideFlags("shell", HideFlags.HideAndDontSave, typeof(MeshCollider)); SceneManager.MoveGameObjectToScene(shell, scene); shell.GetComponent<MeshCollider>().sharedMesh = m; shells.Add(shell);
         }
@@ -68,43 +65,66 @@ stage(() => {
             var now = world(s).v; var keep = new HashSet<Vector3Int>(alive[s].SelectMany(i => new[] { cell(now[i], 0), cell(now[i], .5f) })); var (v, n) = world(full); var fullMain = main(full);
             var lost = Enumerable.Range(0, v.Length).Where(i => !keep.Contains(cell(v[i], 0)) && !keep.Contains(cell(v[i], .5f))).ToArray();
             foreach (var g in lost.Where(i => !physics.Raycast(v[i] + n[i] * .15f, -n[i], out _, .18f)).GroupBy(i => region(fullMain[i])).Where(g => g.Count() >= 25)) holes.Add($"{g.Key}: 身体已删除，外面没有衣服，{g.Count()} 个顶点");
+            // 再从各个角度看，被删除的地方有没有从开口、裙子下面露出来。按三角形的中心找出被删除的三角形
+            var ft = full.sharedMesh.triangles; var nt = s.sharedMesh.triangles;
+            Func<Vector3[], int[], int, float, Vector3Int> mid = (p, t, i, o) => Vector3Int.RoundToInt((p[t[i]] + p[t[i + 1]] + p[t[i + 2]]) / 3 * 5000 + Vector3.one * o);
+            var rest = new HashSet<Vector3Int>(); for (var i = 0; i < nt.Length; i += 3) { rest.Add(mid(now, nt, i, 0)); rest.Add(mid(now, nt, i, .5f)); }
+            var cut = Enumerable.Range(0, ft.Length / 3).Where(i => !rest.Contains(mid(v, ft, i * 3, 0)) && !rest.Contains(mid(v, ft, i * 3, .5f))).ToArray();
+            if (cut.Length > 0) {
+                // 只看外面有衣服盖着的部位。衣服按别的脚型制作时，原来的脚会伸到袜子外面，不是空洞
+                var clad = Enumerable.Range(0, v.Length).Select(i => physics.Raycast(v[i] + n[i] * .15f, -n[i], out _, .15f)).ToArray();
+                full.forceMatrixRecalculationPerRender = true; var lostSet = new HashSet<int>(cut.Where(i => clad[ft[i * 3]] && clad[ft[i * 3 + 1]] && clad[ft[i * 3 + 2]]));
+                var worst = new Dictionary<(string where, bool below), (int n, int p)>();   // 只检查这几个姿势，所以裙摆等会摆动的布料也算遮挡
+                scan(go, full, null, new HashSet<Transform>(), strike, Enumerable.Range(0, posed), cut, cut, (p, dir, hits) => {
+                    foreach (var g in hits.Where(x => x.Key > 0 && x.Key < lining && lostSet.Contains(x.Key - 1)).GroupBy(x => region(fullMain[ft[(x.Key - 1) * 3]]))) {
+                        var sum = g.Sum(x => x.Value); var key = (g.Key, dir.y < -.5f); if (!worst.TryGetValue(key, out var best) || sum > best.n) worst[key] = (sum, p);
+                    }
+                });
+                foreach (var x in worst.Where(x => x.Value.n > 40)) holes.Add($"{x.Key.where}: {(x.Key.below ? "从正下方" : "从上面或侧面")}能看到身体被删除后的空洞，单个镜头里最多 {x.Value.n} 平方毫米（{moves[x.Value.p]}）");
+            }
             UnityEngine.Object.DestroyImmediate(full.gameObject);
         }
         foreach (var x in shells) UnityEngine.Object.DestroyImmediate(x);
     }
 
-    int w = 420, h = 700; rt = new RenderTexture(w, h, 24) { antiAliasing = 4 }; var sheet = new Texture2D(w * still, h * 2, TextureFormat.RGB24, false); trash.Add(sheet);
+    int w = 420, h = 700; rt = new RenderTexture(w, h, 24) { antiAliasing = 4 }; var sheet = new Texture2D(w * posed, h * 2, TextureFormat.RGB24, false); trash.Add(sheet);
     var paint = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave }; trash.Add(paint); paint.SetInt("_Cull", 0); paint.SetInt("_ZWrite", 1); paint.SetInt("_ZTest", 4);
     var mark = EditorUtility.CreateGameObjectWithHideFlags("mark", HideFlags.HideAndDontSave, typeof(MeshFilter), typeof(MeshRenderer)); SceneManager.MoveGameObjectToScene(mark, scene); mark.GetComponent<MeshRenderer>().sharedMaterial = paint;
     // 身体的碰撞体放在 Ignore Raycast 层，只用于判断衣服在身体的哪一侧
     var flesh = skins.ToDictionary(s => s, s => { var o = EditorUtility.CreateGameObjectWithHideFlags("flesh", HideFlags.HideAndDontSave, typeof(MeshCollider)); SceneManager.MoveGameObjectToScene(o, scene); o.layer = 2; return o.GetComponent<MeshCollider>(); });
     var fleshMesh = skins.ToDictionary(s => s, s => { var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; trash.Add(m); return m; });
     var poke = new List<(int p, string pose, string where, Collider part, float depth, SkinnedMeshRenderer skin, int i, Vector3 at, Vector3 normal)>(); var marks = new List<Mesh>(); var under = skins.ToDictionary(s => s, s => new bool[skinMain[s].Length]); var hurt = skins.ToDictionary(s => s, s => new HashSet<int>());
+    var last = new Dictionary<Collider, Vector3[]>(); var torso = skins.ToDictionary(s => s, s => skinMain[s].Select(b => new[] { "Hips", "Spine", "Chest", "UpperChest" }.Contains(region(b))).ToArray());
     for (var p = 0; p < moves.Length; p++) {
-        var title = moves[p]; strike(p);
+        guard(); var title = moves[p]; strike(p);
         foreach (var c in cloth) {
-            c.col.sharedMesh = null; c.mesh.Clear(); c.mesh.vertices = world(c.smr).v; c.mesh.triangles = c.tris; c.col.sharedMesh = c.mesh;
+            var shape = world(c.smr).v; if (last.TryGetValue(c.col, out var same) && !shape.Where((x, i) => (x - same[i]).sqrMagnitude > 1e-9f).Any()) continue; last[c.col] = shape;   // 没有动的衣服不用重建碰撞体
+            c.col.sharedMesh = null; c.mesh.Clear(); c.mesh.vertices = shape; c.mesh.triangles = c.tris; c.col.sharedMesh = c.mesh;
         }
         Physics.SyncTransforms();
         var hips = bone(go, HumanBodyBones.Hips).position; var look = new Vector3(hips.x, hips.y - eye * .04f, hips.z); var size = eye * 1.6f;
-        var eyes = new[] { 30f, 210f }.Select(yaw => { aim(look, size, yaw); return cam.transform.position; }).ToArray();
+        var eyes = Enumerable.Range(0, 24).Select(k => { var y = .85f - (k + .5f) * 1.7f / 24; var a = k * 2.39996f; return look + new Vector3(Mathf.Cos(a) * Mathf.Sqrt(1 - y * y), y, Mathf.Sin(a) * Mathf.Sqrt(1 - y * y)) * eye * 3; }).ToArray();
         var mv = new List<Vector3>(); var mt = new List<int>(); var baked = skins.ToDictionary(s => s, world);
         foreach (var s in skins) {
             var (v, n) = baked[s]; var bad = new bool[v.Length];
             var fm = fleshMesh[s]; flesh[s].sharedMesh = null; fm.Clear(); fm.vertices = v; fm.triangles = s.sharedMesh.triangles; flesh[s].sharedMesh = fm;
             for (var i = 0; i < v.Length; i++) {
                 if (!alive[s].Contains(i) || (p > 0 && !under[s][i])) continue;   // 换姿势后只看原本在衣服里面的皮肤
-                // 皮肤外侧 3 厘米内没有衣服，内侧 1 厘米内却有衣服的外表面，说明皮肤穿出来了
+                // 皮肤外侧 3 厘米内没有衣服，内侧 1 厘米内却有衣服的外表面，说明皮肤穿出来了。躯干换姿势后衣服可能陷得更深，放宽到 2.5 厘米；胸口中间这类离衣服较远的皮肤，8 厘米内有衣服就算在衣服里面
                 if (physics.Raycast(v[i] + n[i] * .03f, -n[i], out var hit, .03f)) { under[s][i] = true; continue; }
-                if (!physics.Raycast(v[i], -n[i], out hit, .01f) || hit.distance < .001f) continue;
+                if (p == 0 && torso[s][i] && physics.Raycast(v[i] + n[i] * .08f, -n[i], out _, .08f)) under[s][i] = true;
+                if (!physics.Raycast(v[i], -n[i], out hit, p > 0 && torso[s][i] ? .025f : .01f) || hit.distance < .001f) continue;
                 if (flesh[s].Raycast(new Ray(hit.point, n[i]), out _, hit.distance - .001f)) continue;   // 衣服在身体另一侧，例如脚趾下面的鞋底
                 bad[i] = under[s][i] = true; if (p >= still && hurt[s].Contains(i)) continue; var o = v[i] + n[i] * .001f;
-                if (eyes.Any(e => Vector3.Dot(e - o, n[i]) > 0 && !physics.Raycast(e, (o - e).normalized, Vector3.Distance(e, o) - .001f))) { hurt[s].Add(i); poke.Add((p, title, region(skinMain[s][i]) + (s == skins[0] ? "" : " 的 " + s.name), hit.collider, hit.distance, s, i, v[i], n[i])); }
+                if (eyes.Count(e => Vector3.Dot(e - o, n[i]) > 0 && !physics.Raycast(e, (o - e).normalized, Vector3.Distance(e, o) - .001f) && !flesh[s].Raycast(new Ray(o, (e - o).normalized), out _, eye * 3)) > 1) {
+                    hurt[s].Add(i); poke.Add((p, title, region(skinMain[s][i]) + (s == skins[0] ? "" : " 的 " + s.name), hit.collider, hit.distance, s, i, v[i], n[i]));
+                }
             }
             var t = s.sharedMesh.triangles;
             for (var i = 0; i < t.Length; i += 3) if (bad[t[i]] || bad[t[i + 1]] || bad[t[i + 2]]) for (var k = 0; k < 3; k++) { mt.Add(mv.Count); mv.Add(v[t[i + k]] + n[t[i + k]] * .0006f); }
         }
-        var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; trash.Add(mesh); mesh.SetVertices(mv); mesh.SetColors(mv.Select(_ => new Color(1, 0, 1)).ToList()); mesh.SetTriangles(mt, 0); marks.Add(mesh); if (p >= still) continue; mark.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; trash.Add(mesh); mesh.SetVertices(mv); mesh.SetColors(mv.Select(_ => new Color(1, 0, 1)).ToList());
+        mesh.SetTriangles(mt, 0); marks.Add(mesh); if (p >= posed) continue; mark.GetComponent<MeshFilter>().sharedMesh = mesh;
         aim(look, size, 30); snap(sheet, p * w, h); aim(look, size, 210); snap(sheet, p * w, 0);
     }
     sheet.Apply(); System.IO.File.WriteAllBytes((string)args["out"], sheet.EncodeToPNG());

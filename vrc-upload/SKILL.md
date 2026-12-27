@@ -116,7 +116,7 @@ bash "$RUN" publish step=ids "avatar=$A" id=clear        # 清空，原来的 ID
 | 场景和 prefab 里的不同 | 不覆盖，由用户选择 |
 | 多个形象使用同一个 ID | 通常是复制 prefab 造成的，继续上传会互相覆盖。用 `online=true` 查看这个 ID 在 VRChat 上的名字，确认它属于哪个形象，再清空另一个 |
 | ID 在 Base、服装或发型上 | 清空，否则所有形象都会继承它 |
-| ID 丢失，VRChat 上还有这个形象 | 请用户在 VRChat 网站的形象页面复制 ID，再写入 |
+| ID 丢失，VRChat 上还有这个形象 | 请用户在 SDK 面板的「Content Manager」页找到这个形象，点击「Copy ID」，再写入 |
 
 需要重新上传成一个新形象时才清空 ID，清空之前先问用户。
 
@@ -142,7 +142,7 @@ bash "$RUN" uploader "list=Assets/<自有目录>/<素体>/Avatars/Uploader_<素�
 - 每个形象需要一到两分钟，由上传窗口依次处理。期间 Unity 会切换到临时场景，不要让用户或脚本在里面操作，结束后会自动打开原来的场景。
 - 开始上传时，打开的场景如果有未保存的改动，会被直接保存。`ready` 会提示这种情况，先让用户决定是否保留。
 - 一个形象失败时默认继续上传下一个，原因显示在窗口下方。全部结束后弹出「Finished Uploading Avatars!」时，`wait` 会自动点击「OK」并恢复原来的场景；如果弹窗没有被自动关闭，先用 `isuzu-unity-cli call editor_dialog_list --project <工程文件夹名>` 确认是这个提示，再运行 `isuzu-unity-cli call editor_dialog_press --project <工程文件夹名> --button OK --confirm true`。
-- 首次上传的形象也可以用这种方式。蓝图 ID 会自动写回 prefab，名字使用 prefab 的名字，缩略图自动拍摄，上传之后可以在 VRChat 网站上修改。
+- 首次上传的形象也可以用这种方式。蓝图 ID 会自动写回 prefab，名字使用 prefab 的名字，缩略图自动拍摄，上传之后可以在 SDK 面板的「Builder」页修改并保存。
 
 ## 上传后
 
