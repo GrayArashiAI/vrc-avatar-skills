@@ -14,8 +14,14 @@ Func<Transform, nadena.dev.modular_avatar.core.ModularAvatarMeshCutter> attach =
 };
 stage(() => {
     Func<GameObject, SkinnedMeshRenderer> partOf = g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(s => ("/" + AnimationUtility.CalculateTransformPath(s.transform, g.transform)).EndsWith("/" + outfit + "/" + on)) ?? throw new Exception($"path 里没有 {outfit}/{on}");
-    // 重新生成时先去掉已有的遮罩
-    Func<GameObject> fresh = () => { var g = place(); var t = partOf(g); foreach (var x in t.GetComponents<nadena.dev.modular_avatar.core.ModularAvatarMeshCutter>()) UnityEngine.Object.DestroyImmediate(x); foreach (var x in t.GetComponents<nadena.dev.modular_avatar.core.vertex_filters.VertexFilterByMaskComponent>()) UnityEngine.Object.DestroyImmediate(x); return g; };
+    // 重新生成时先去掉已有的遮罩。同一套服装其他部件的遮罩也去掉，否则内外两层都有遮罩时，外层只剩下零碎的一圈可以删除
+    Func<GameObject> fresh = () => {
+        var g = place(); var t = partOf(g); var top = t.transform; foreach (var _ in on.Split('/')) top = top.parent;
+        foreach (var x in top.GetComponentsInChildren<nadena.dev.modular_avatar.core.ModularAvatarMeshCutter>(true)) {
+            var masks = x.GetComponents<nadena.dev.modular_avatar.core.vertex_filters.VertexFilterByMaskComponent>(); if (masks.Length == 0 && x.gameObject != t.gameObject) continue; foreach (var m in masks) UnityEngine.Object.DestroyImmediate(m); UnityEngine.Object.DestroyImmediate(x);
+        }
+        return g;
+    };
     var go = fresh(); var skins = bodies(go); var part = partOf(go); bake(go); foreach (var s in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.forceMatrixRecalculationPerRender = true;
     if (!part.enabled || !part.gameObject.activeInHierarchy) throw new Exception(on + " 没有显示");
     var bones = new HashSet<Transform>(skins.SelectMany(main).Where(b => b)); var (moves, posed, still, strike, region) = motion(go, bones); var swing = new HashSet<Transform>(physBones(go).Where(t => !bones.Contains(t)));

@@ -27,9 +27,9 @@ Action<Action> stage = body => {
     }
 };
 // 放入 prefab、临时附加的 prefab，并按下指定的开关
-var pressed = new List<string>(); var extra = new List<string>(); var removable = new HashSet<Transform>();   // removable 是菜单开关能脱掉的部件
+var pressed = new List<string>(); var extra = new List<string>(); var removable = new HashSet<Transform>();   // removable 是菜单开关能脱掉的部件。有的脚本会同时摆放两个 avatar，所以一直累加，不清空
 Func<GameObject> place = () => {
-    pressed.Clear(); removable.Clear(); var go = (GameObject)PrefabUtility.InstantiatePrefab(load((string)args["path"]), scene);
+    pressed.Clear(); var go = (GameObject)PrefabUtility.InstantiatePrefab(load((string)args["path"]), scene);
     foreach (var p in list("add").Concat(extra)) PrefabUtility.UnpackPrefabInstance((GameObject)PrefabUtility.InstantiatePrefab(load(p), go.transform), PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
     PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
     foreach (var name in list("press")) {
