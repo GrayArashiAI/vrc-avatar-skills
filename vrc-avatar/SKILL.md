@@ -57,7 +57,7 @@ Assets/<自有目录>/
       Menus/                       菜单
     Outfits/<服装>/                一套服装一个文件夹
       <服装>.prefab                服装原 prefab 的 variant
-      Materials/  Textures/  Meshes/  Icons/
+      Materials/  Textures/  Icons/
       Cover.png                    上传用的封面
     Hair/<发型>/<发型>.prefab      发型原 prefab 的 variant，材质放在同一文件夹
     Avatars/                       用来上传的成品
