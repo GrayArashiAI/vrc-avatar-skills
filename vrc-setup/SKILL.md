@@ -77,7 +77,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skills>/vrc-setup/scripts/
 powershell -NoProfile -ExecutionPolicy Bypass -File "<skills>/vrc-setup/scripts/setup.ps1" packages -Project "<工程>"
 ```
 
-其他工具只在用到时安装，例如 `vrc-get install -y -p "<工程>" jp.lilxyzw.lilycalinventory`。仓库没有添加时，先向用户说明来源再执行 `vrc-get repo add <地址>`。
+其他工具只在用到时安装。先告诉用户用途，同意后关闭 Unity，再运行 `vrc-get install -y -p "<工程>" <包名>`。下面这些工具的仓库已经包含在 `repos.txt` 里：
+
+| 工具 | 什么时候用 | 包名 |
+|---|---|---|
+| Bone Weight Modifier | 用户想自己调整衣服跟随哪些骨骼，例如让蝴蝶结跟着胸部晃动 | `net.nekobako.bone-weight-modifier` |
+| Blend Shape Modifier | 衣服已有的形态键不能直接使用，需要合并、反向，或者只保留一部分 | `net.nekobako.blend-shape-modifier` |
+| Mask Texture Editor | 用户想在 Unity 里直接画遮罩，例如修改 Mesh Cutter 的遮罩 | `net.nekobako.mask-texture-editor` |
+
+需要其他仓库时，先向用户说明来源，再执行 `vrc-get repo add <地址>`。
 
 ## 5. 打开 Unity
 

@@ -4,4 +4,5 @@ https://lilxyzw.github.io/vpm-repos/vpm.json
 https://vpm.anatawa12.com/vpm.json
 https://d4rkc0d3r.github.io/vpm-repos/main.json
 https://vpm.limitex.dev/
+https://vpm.nekobako.net/index.json
 https://unity-mcp.shiranui-isuzu.dev/vpm.json
