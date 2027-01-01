@@ -105,7 +105,7 @@ These skills rely on the following tools. Thank you to their authors. The packag
 - [Avatar Compressor](https://vpm.limitex.dev/)
 - [Gesture Manager](https://github.com/BlackStartx/VRC-Gesture-Manager)
 - [Unity MCP](https://github.com/isuzu-shiranui/UnityMCP)
-- [Bone Weight Modifier](https://github.com/nekobako/BoneWeightModifier), [Blend Shape Modifier](https://github.com/nekobako/BlendShapeModifier) (installed only when needed)
+- [Bone Weight Modifier](https://github.com/nekobako/BoneWeightModifier), [Blend Shape Modifier](https://github.com/nekobako/BlendShapeModifier) (installed only when needed; the latter uses a [fork](https://github.com/GrayArashiAI/vpm) with an added feature)
 
 ## License
 

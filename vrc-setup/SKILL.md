@@ -81,8 +81,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skills>/vrc-setup/scripts/
 
 | 工具 | 什么时候用 | 包名 |
 |---|---|---|
-| Bone Weight Modifier | 用户想自己调整衣服跟随哪些骨骼，例如让蝴蝶结跟着胸部晃动 | `net.nekobako.bone-weight-modifier` |
-| Blend Shape Modifier | 衣服已有的形态键不能直接使用，需要合并、反向，或者只保留一部分 | `net.nekobako.blend-shape-modifier` |
+| Bone Weight Modifier | 用 vrc-outfit 的 `weights` 解决晃动时的穿模，或者用户想自己调整衣服跟随哪些骨骼 | `net.nekobako.bone-weight-modifier` |
+| Blend Shape Modifier（fork） | 和上一个一起用于 `weights`，或者衣服已有的形态键不能直接使用，需要合并、反向，只保留一部分 | `io.github.grayarashiai.blend-shape-modifier` |
+
+`weights` 需要 Blend Shape Modifier 的 `Transfer`。官方版还没有这个选项（[BlendShapeModifier#2](https://github.com/nekobako/BlendShapeModifier/pull/2)），所以安装 [GrayArashiAI/vpm](https://github.com/GrayArashiAI/vpm) 里的 fork。fork 和官方版 `net.nekobako.blend-shape-modifier` 不能同时安装，安装 fork 时会自动移除官方版，已经做好的组件可以继续使用。工程里有官方版时，先告诉用户会被替换。找不到这个包时，先按第 3 节添加仓库。
 
 需要其他仓库时，先向用户说明来源，再执行 `vrc-get repo add <地址>`。
 

@@ -104,7 +104,7 @@ npx skills add GrayArashiAI/vrc-avatar-skills -g
 - [Avatar Compressor](https://vpm.limitex.dev/)
 - [Gesture Manager](https://github.com/BlackStartx/VRC-Gesture-Manager)
 - [Unity MCP](https://github.com/isuzu-shiranui/UnityMCP)
-- [Bone Weight Modifier](https://github.com/nekobako/BoneWeightModifier)、[Blend Shape Modifier](https://github.com/nekobako/BlendShapeModifier)（需要时安装）
+- [Bone Weight Modifier](https://github.com/nekobako/BoneWeightModifier)、[Blend Shape Modifier](https://github.com/nekobako/BlendShapeModifier)（需要时安装，后者使用增加了功能的 [fork](https://github.com/GrayArashiAI/vpm)）
 
 ## 许可证
 
