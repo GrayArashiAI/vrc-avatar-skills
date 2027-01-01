@@ -182,7 +182,7 @@ bash "$R" weights "path=$A/Avatars/<素体>_Outfit.prefab" \
 
 | 位置 | 内容 |
 |---|---|
-| 服装 prefab | `Weights_<部件>` 上的 Bone Weight Modifier，以及 `Textures/Weight_<部件>*.png`。带骨骼名的遮罩越亮，衣服跟随这根骨骼越多；不带骨骼名的是修改的范围。可以用 Mask Texture Editor 手工修改，不需要重新运行 |
+| 服装 prefab | `Weights_<部件>` 上的 Bone Weight Modifier，以及 `Textures/Weight_<部件>*.png`。带骨骼名的遮罩越亮，衣服跟随这根骨骼越多；不带骨骼名的是修改的范围。可以手工修改，不需要重新运行 |
 | 形象 prefab | `Shapes_<部件>` 上的 Blend Shape Modifier，让同步体型的形态键跟着身体变化。它要同时引用身体和衣服，所以不能放在服装里 |
 
 - 同一套服装用在其他形象时，对每个形象各运行一次。服装里已有的部分会保留，只在形象里添加 `Shapes_<部件>`。
@@ -211,7 +211,7 @@ bash "$R" cut "path=$A/Base/<素体>_Base.prefab" "add=$A/Outfits/Outfit/Outfit.
 | `left` | 每种状态下穿出的总面积，删除前 → 删除后，已经合计所有镜头 | 默认体型明显减少。剩下的多数在本来就看得见的皮肤上，例如胸口中间和肚子上缘。它们静止时从裙子下面能看到，删除会露出空洞 |
 
 - 形状应该是边界平滑的整块，左右对称，并且不包括肚子。形状破碎或者 `holes` 偏大时，把 `margin`（看得见的皮肤周围保留的宽度，默认 4 毫米）调大；删除得太少时，把 `ignore`（静止时同一处允许露出的面积，默认 6 平方毫米）调大一些。满意后去掉 `dry=true` 写入。
-- 遮罩保存为服装文件夹的 `Textures/Mask_<部件>.png`，黑色的部分会被删除，用户可以手工修改；安装 Mask Texture Editor 后，可以从 Mesh Cutter 的遮罩设置里直接打开编辑。已有遮罩时不会覆盖，确认要重新生成再加 `replace=true`。
+- 遮罩保存为服装文件夹的 `Textures/Mask_<部件>.png`，黑色的部分会被删除，用户可以手工修改。已有遮罩时不会覆盖，确认要重新生成再加 `replace=true`。
 - 内层被能脱掉的外层盖住时，可以给两层各做一张遮罩：内层加上 `press=<外层的开关>`，只删除脱掉外层以后也看不到的部分；外层写 `on=<外层的部件>`，不写 `press`，可以多删一些，脱掉外层时自动恢复。
 - 写入后对每个开关重新运行 `fit`。
 

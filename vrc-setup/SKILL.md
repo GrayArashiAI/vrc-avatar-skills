@@ -83,7 +83,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skills>/vrc-setup/scripts/
 |---|---|---|
 | Bone Weight Modifier | 用 vrc-outfit 的 `weights` 解决晃动时的穿模，或者用户想自己调整衣服跟随哪些骨骼 | `net.nekobako.bone-weight-modifier` |
 | Blend Shape Modifier | 和上一个一起用于 `weights`，或者衣服已有的形态键不能直接使用，需要合并、反向，只保留一部分 | `net.nekobako.blend-shape-modifier` |
-| Mask Texture Editor | 用户想在 Unity 里直接画遮罩，例如修改 Mesh Cutter 的遮罩 | `net.nekobako.mask-texture-editor` |
 
 `weights` 需要 Blend Shape Modifier 的 `Transfer`。没有包含 [BlendShapeModifier#2](https://github.com/nekobako/BlendShapeModifier/pull/2) 的版本没有这个选项，需要先更新。
 
