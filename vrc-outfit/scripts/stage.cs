@@ -119,6 +119,8 @@ Func<GameObject, HashSet<Transform>, (string[] moves, int posed, int still, Acti
         ("坐下", new[] { ("* Arm Down-Up", -.5f), ("* Upper Leg Front-Back", -.6f), ("* Lower Leg Stretch", -.1f) }),
         ("下蹲", new[] { ("* Arm Down-Up", -.4f), ("* Upper Leg Front-Back", -1f), ("* Lower Leg Stretch", -.9f), ("Spine Front-Back", -.4f) }),
         ("迈步转身", new[] { ("* Arm Down-Up", -.3f), ("Left Upper Leg Front-Back", -.1f), ("Right Upper Leg Front-Back", 1f), ("Spine Twist Left-Right", .6f), ("Chest Twist Left-Right", .6f) }),
+        // 贴近胸部的布料常常有一部分跟着腰，只有躯干弯曲时才会和皮肤错开
+        ("弯腰坐下", new[] { ("* Arm Down-Up", -.5f), ("* Upper Leg Front-Back", -.6f), ("* Lower Leg Stretch", -.1f), ("Spine Front-Back", -.8f), ("Chest Front-Back", -.8f) }),
     };
     // 由 PhysBone 或约束带动的躯干部位，例如胸部。转动最外层被带动的骨骼：衣服经常绑在外层、身体绑在内层，只转内层会误报
     var chains = go.GetComponentsInChildren<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone>(true).Select(p => (p, top: p.rootTransform ? p.rootTransform : p.transform)).ToArray();
@@ -164,7 +166,7 @@ Func<GameObject, HashSet<Transform>, (string[] moves, int posed, int still, Acti
     for (var i = 0; i < poses.Length; i++) all.Add((poses[i].Item1, i, -1, -1)); for (var i = 0; i < slim.Count; i++) all.Add((slim[i].name, 0, i, -1)); var still = all.Count;
     for (var i = 0; i < sway.Count; i++) all.Add((sway[i].name, 0, -1, i));
     for (var i = 0; i < slim.Count; i++) if (slim[i].sways) foreach (var k in some) all.Add((slim[i].name + " 时" + sway[k].name, 0, i, k));
-    foreach (var p in new[] { 1, 5 }) foreach (var k in some) all.Add((poses[p].Item1 + "时" + sway[k].name, p, -1, k));
+    foreach (var p in new[] { 1, 5, 6 }) foreach (var k in some) all.Add((poses[p].Item1 + "时" + sway[k].name, p, -1, k));
     Action<int> strike = p => {
         var now = all[p]; var q = new HumanPose { bodyPosition = rest.bodyPosition, bodyRotation = rest.bodyRotation, muscles = (float[])rest.muscles.Clone() };
         foreach (var (n, v) in poses[now.pose].Item2) foreach (var side in n.StartsWith("*") ? new[] { "Left" + n.Substring(1), "Right" + n.Substring(1) } : new[] { n }) q.muscles[index[side]] = v;
