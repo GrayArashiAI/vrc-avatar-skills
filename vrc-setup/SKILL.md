@@ -83,7 +83,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skills>/vrc-setup/scripts/
 |---|---|---|
 | Bone Weight Modifier | 用户想自己调整衣服跟随哪些骨骼，例如让蝴蝶结跟着胸部晃动 | `net.nekobako.bone-weight-modifier` |
 | Blend Shape Modifier | 衣服已有的形态键不能直接使用，需要合并、反向，或者只保留一部分 | `net.nekobako.blend-shape-modifier` |
-| Mask Texture Editor | 用户想在 Unity 里直接画遮罩，例如修改 Mesh Cutter 的遮罩 | `net.nekobako.mask-texture-editor` |
 
 需要其他仓库时，先向用户说明来源，再执行 `vrc-get repo add <地址>`。
 
