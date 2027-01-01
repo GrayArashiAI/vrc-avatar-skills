@@ -2,6 +2,7 @@
 // 需要 Bone Weight Modifier，以及带有 Transfer 的 Blend Shape Modifier，安装方法见 vrc-setup。
 // 参数: path = 已经组合好的形象, prefab = 形象里的服装 prefab, on = 穿模的部件，相对于服装根物体, press 与 fit 相同
 //       out = 对比图的绝对路径，上排是现在，下排是修改后; dry = true 时只计算和对比，不写入; replace = true 时重新生成已有的遮罩和组件
+//       middle = 可选，胸口正中使用更宽平滑的范围，单位毫米，默认 0。压扁时胸口正中出现裂缝才需要，一般用 30
 // 做法: 找出会晃动的骨骼，把附近皮肤的权重画成遮罩，由 Bone Weight Modifier 交给衣服，写在服装 prefab 里。
 //       同步体型的形态键由 Blend Shape Modifier 改成跟着皮肤走，否则调整体型以后布料会对到另一块皮肤上。它要同时引用身体和衣服，所以写在形象 prefab 里
 var path = (string)args["path"]; var prefab = (string)args["prefab"]; var on = (string)args["on"]; var outfit = System.IO.Path.GetFileNameWithoutExtension(prefab); var label = System.IO.Path.GetFileName(on);
@@ -19,8 +20,9 @@ Func<Type, (string k, object v)[], object> make = (t, l) => { var o = Activator.
 string nameW = "Weights_" + label, nameS = "Shapes_" + label;
 var hasW = load(prefab).transform.Find(nameW); var hasS = load(path).transform.Find(nameS); var keepW = hasW && !flag("replace");
 if (hasS && !flag("dry") && !flag("replace")) throw new Exception($"形象里已经有 {nameS}。确认要重新生成时加上 replace=true");
-// 单位米。离皮肤超过 reach 的布料不改；turned 是朝向不同时折算成的距离；even 是权重的平滑范围，让叠在一起的几层布一起动；pinned 是不动的部件周围的过渡范围
-const float reach = .035f, turned = .02f, even = .004f, pinned = .02f;
+// 单位米。离皮肤超过 reach 的布料不改；turned 是朝向不同时折算成的距离；even 是权重的平滑范围，让叠在一起的几层布一起动
+// 胸口正中 middle 以内用更宽的 broad 平滑，左右两边挤压时布料才不会交叠翻面。腰带等不动的部件周围，pinned 以内逐渐恢复原来的权重，near 以内不增加跟随胸部的比例，否则晃动时会被拉离腰带，露出折缝
+const float reach = .035f, turned = .02f, even = .004f, broad = .025f, pinned = .012f, near = .09f; var middle = args["middle"] == null ? 0 : (float)args["middle"] / 1000;
 const int size = 2048; var masks = new Dictionary<string, Color32[]>(); object result = null;
 Action<GameObject, SkinnedMeshRenderer, Func<string, Texture2D>> addWeights = null, addShapes = null; Func<GameObject, SkinnedMeshRenderer> partOf = null;
 stage(() => {
@@ -80,11 +82,11 @@ stage(() => {
     // 每块布料对应的皮肤：优先选离得近、朝向一致的，否则胸部下面的腰带会跟着胸部动。离皮肤越远，参考的范围越大，跨过胸口中间的布料会同时跟着左右两边
     var bw = bodyMesh.boneWeights.Select(parts).ToArray(); var cw = raw.boneWeights.Select(parts).ToArray(); Func<Vector3, Vector3Int> cell = x => Vector3Int.FloorToInt(x / reach); var around = Enumerable.Range(0, 27).Select(i => new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).ToArray();
     var moving = new HashSet<Vector3Int>(Enumerable.Range(0, bv.Length).Where(i => bw[i].Any(x => sways[x.b])).SelectMany(i => around.Select(o => cell(bv[i]) + o)));
-    var grid = Enumerable.Range(0, bv.Length).Where(i => moving.Contains(cell(bv[i]))).GroupBy(i => cell(bv[i])).ToDictionary(g => g.Key, g => g.ToArray()); var tie = new (int j, float g)[n][]; var fade = new float[n];
+    var grid = Enumerable.Range(0, bv.Length).Where(i => moving.Contains(cell(bv[i]))).GroupBy(i => cell(bv[i])).ToDictionary(g => g.Key, g => g.ToArray()); var tie = new (int j, float g)[n][]; var fade = new float[n]; var gentle = Enumerable.Repeat(1f, n).ToArray();
     System.Threading.Tasks.Parallel.For(0, n, i => {
-        if (!moving.Contains(cell(cv[i]))) return; var near = new List<(int j, float d)>(); var least = reach; var plain = 0f;
-        foreach (var o in around) if (grid.TryGetValue(cell(cv[i]) + o, out var l)) foreach (var j in l) { var d = Vector3.Distance(bv[j], cv[i]) + turned * (1 - Mathf.Abs(Vector3.Dot(bn[j], cn[i]))); if (d < reach) { near.Add((j, d)); if (d < least) { least = d; plain = Vector3.Distance(bv[j], cv[i]); } } }
-        if (near.Count == 0) return; var size = Mathf.Max(.003f, plain); var best = near.Select(x => (x.j, g: Mathf.Exp((least * least - x.d * x.d) / (2 * size * size)))).Where(x => x.g > .01f).ToArray(); var sum = best.Sum(x => x.g); tie[i] = best.Select(x => (x.j, x.g / sum)).ToArray(); fade[i] = Mathf.SmoothStep(1, 0, least / reach * 2 - 1);
+        if (!moving.Contains(cell(cv[i]))) return; var close = new List<(int j, float d)>(); var least = reach; var plain = 0f;
+        foreach (var o in around) if (grid.TryGetValue(cell(cv[i]) + o, out var l)) foreach (var j in l) { var d = Vector3.Distance(bv[j], cv[i]) + turned * (1 - Mathf.Abs(Vector3.Dot(bn[j], cn[i]))); if (d < reach) { close.Add((j, d)); if (d < least) { least = d; plain = Vector3.Distance(bv[j], cv[i]); } } }
+        if (close.Count == 0) return; var size = Mathf.Max(.003f, plain); var best = close.Select(x => (x.j, g: Mathf.Exp((least * least - x.d * x.d) / (2 * size * size)))).Where(x => x.g > .01f).ToArray(); var sum = best.Sum(x => x.g); tie[i] = best.Select(x => (x.j, x.g / sum)).ToArray(); fade[i] = Mathf.SmoothStep(1, 0, least / reach * 2 - 1);
     });
     // 腰带、胸前的蝴蝶结等独立的部分，原来完全不跟着晃动时保持不变
     var firm = 0; {
@@ -93,8 +95,8 @@ stage(() => {
         var pieces = Enumerable.Range(0, n).GroupBy(top).Where(g => g.Any(i => tie[i] != null)).Select(g => (l: g.ToArray(), sways: g.Max(i => cw[i].Where(x => looseOwn.Contains(x.b)).Sum(x => x.w)) >= .1f)).ToArray();
         if (pieces.Any(x => x.sways)) foreach (var x in pieces) if (!x.sways) { firm++; foreach (var i in x.l) { tie[i] = null; still.Add(i); } }
         // 被它们压住的布料也逐渐恢复原来的权重，否则会从腰带后面顶出来
-        var pins = still.GroupBy(i => Vector3Int.FloorToInt(cv[i] / pinned)).ToDictionary(g => g.Key, g => g.ToArray());
-        System.Threading.Tasks.Parallel.For(0, n, i => { if (tie[i] == null) return; var d = pinned; foreach (var o in around) if (pins.TryGetValue(Vector3Int.FloorToInt(cv[i] / pinned) + o, out var l)) foreach (var j in l) d = Mathf.Min(d, Vector3.Distance(cv[i], cv[j])); fade[i] *= Mathf.SmoothStep(0, 1, d / pinned * 1.5f - .5f); });
+        var pins = still.GroupBy(i => Vector3Int.FloorToInt(cv[i] / near)).ToDictionary(g => g.Key, g => g.ToArray());
+        System.Threading.Tasks.Parallel.For(0, n, i => { if (tie[i] == null) return; var d = near; foreach (var o in around) if (pins.TryGetValue(Vector3Int.FloorToInt(cv[i] / near) + o, out var l)) foreach (var j in l) d = Mathf.Min(d, Vector3.Distance(cv[i], cv[j])); fade[i] *= Mathf.SmoothStep(0, 1, d / pinned * 1.5f - .5f); gentle[i] = Mathf.SmoothStep(0, 1, d / near * 1.5f - .5f); });
     }
     guard(); var tied = Enumerable.Range(0, n).Where(i => tie[i] != null).ToArray();
     // 按空间距离平滑。滚边等叠在一起的布料会一起动，左右胸部交界的地方也不会起皱
@@ -109,13 +111,20 @@ stage(() => {
     var want = new Dictionary<int, float>[n]; var calm = new Dictionary<int, float>[n]; Action<Dictionary<int, float>, int, float> add = (d, k, w) => d[k] = (d.TryGetValue(k, out var x) ? x : 0) + w;
     foreach (var i in tied) { want[i] = new Dictionary<int, float>(); foreach (var (j, g) in tie[i]) foreach (var (b, w) in bw[j]) if (map[b] >= 0) add(want[i], map[b], w * g); }
     { var l = nearby(even); foreach (var i in tied) { calm[i] = new Dictionary<int, float>(); foreach (var (j, g) in l[i]) foreach (var x in want[j]) add(calm[i], x.Key, x.Value * g); } }
+    if (middle > 0) { var l = nearby(broad); foreach (var i in tied) {
+        var s = Mathf.SmoothStep(1, 0, (Mathf.Abs(root.InverseTransformPoint(cv[i]).x) / middle - .3f) / .7f); if (s <= 0) continue;
+        var m = new Dictionary<int, float>(); foreach (var x in calm[i]) add(m, x.Key, x.Value * (1 - s)); foreach (var (j, g) in l[i]) foreach (var x in want[j]) add(m, x.Key, x.Value * g * s); calm[i] = m;
+    } }
+    // 胸部长在 high 上，lows 是它下面的腰部骨骼。胸部下缘的布料跟着腰时，弯腰会被挤上去，皮肤却留在原处，所以把腰部的比例换给 high
+    var high = loose.Where(x => !loose.Contains(x.parent)).Select(x => own.TryGetValue(x.parent, out var k) ? k : -1).FirstOrDefault(k => k >= 0); var lows = high < 0 || !a.part.bones[high] ? new int[0] : a.part.bones[high].GetComponentsInParent<Transform>(true).Where(x => x != a.part.bones[high] && own.ContainsKey(x)).Select(x => own[x]).ToArray();
     var weights = raw.boneWeights; var ease = new float[n]; var changed = 0;
     foreach (var i in tied) {
         var sum = calm[i].Values.Sum(); if (sum <= 0) continue; var loft = cw[i].Where(x => free.Contains(x.b)).Sum(x => x.w); var was = cw[i].Where(x => looseOwn.Contains(x.b)).Sum(x => x.w); var will = calm[i].Where(x => looseOwn.Contains(x.Key)).Sum(x => x.Value) / sum;
         var full = Mathf.SmoothStep(0, 1, Mathf.Max(was, will) / .1f) * fade[i]; ease[i] = full * (1 - loft); if (ease[i] < .001f) { ease[i] = 0; continue; }
         // 只换胸部等晃动部位的权重。手臂、肩膀等其他骨骼之间的比例尽量沿用商品原来的，避免换姿势时变形
-        var calmer = new Dictionary<int, float>(); foreach (var x in calm[i]) if (!looseOwn.Contains(x.Key)) add(calmer, x.Key, x.Value / sum * .1f); foreach (var (b, w) in cw[i]) if (!looseOwn.Contains(b) && !free.Contains(b)) add(calmer, b, w); var share = calmer.Values.Sum();
-        var mix = new Dictionary<int, float>(); foreach (var x in calm[i]) if (looseOwn.Contains(x.Key)) add(mix, x.Key, x.Value / sum * ease[i]); if (share > 0) foreach (var x in calmer) add(mix, x.Key, x.Value / share * (1 - will) * ease[i]); foreach (var (b, w) in cw[i]) add(mix, b, free.Contains(b) ? w : w * (1 - full));
+        var calmer = new Dictionary<int, float>(); foreach (var x in calm[i]) if (!looseOwn.Contains(x.Key)) add(calmer, x.Key, x.Value / sum * .1f); foreach (var (b, w) in cw[i]) if (!looseOwn.Contains(b) && !free.Contains(b)) add(calmer, b, w);
+        foreach (var k in lows) if (calmer.TryGetValue(k, out var bend)) { calmer[k] = bend * (1 - will); add(calmer, high, bend * will); } var share = calmer.Values.Sum(); var soft = will > 0 ? Mathf.Lerp(Mathf.Min(was, will), will, gentle[i]) / will : 1; will *= soft;
+        var mix = new Dictionary<int, float>(); foreach (var x in calm[i]) if (looseOwn.Contains(x.Key)) add(mix, x.Key, x.Value / sum * soft * ease[i]); if (share > 0) foreach (var x in calmer) add(mix, x.Key, x.Value / share * (1 - will) * ease[i]); foreach (var (b, w) in cw[i]) add(mix, b, free.Contains(b) ? w : w * (1 - full));
         var top = mix.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).Select(x => (b: x.Key, w: x.Value)).ToList(); var all = top.Sum(x => x.w); while (top.Count < 4) top.Add((0, 0));
         weights[i] = new BoneWeight { boneIndex0 = top[0].b, weight0 = top[0].w / all, boneIndex1 = top[1].b, weight1 = top[1].w / all, boneIndex2 = top[2].b, weight2 = top[2].w / all, boneIndex3 = top[3].b, weight3 = top[3].w / all }; changed++;
     }
@@ -182,7 +191,7 @@ stage(() => {
     var worst = new Dictionary<string, (int n, int p, Vector3 dir)>(); var rough = (n: 0, p: 0, dir: Vector3.forward); Func<(GameObject go, SkinnedMeshRenderer skin, SkinnedMeshRenderer part, HashSet<Transform> swing, string[] moves, int still, Action<int> strike), bool, int[]> count = (x, note) => {
         var sum = new int[x.moves.Length]; (note ? c : a).go.SetActive(false); x.go.SetActive(true);
         scan(x.go, x.skin, x.part, x.swing, x.strike, Enumerable.Range(0, sum.Length), focus, null, (p, dir, hits) => { var out2 = hits.Where(y => y.Key < 0 && focus.Contains(-y.Key - 1)).Sum(y => y.Value); sum[p] += out2;
-            if (p < x.still || dir.y < -.5f || Vector3.Dot(dir, front) < .3f || note && worst.TryGetValue(x.moves[p], out var w) && out2 <= w.n) return; if (note) worst[x.moves[p]] = (out2, p, dir); else if (before[p] > calmOf(p) * 2 && out2 > rough.n) rough = (out2, p, dir);
+            if (p < x.still && x.moves[p] != "弯腰坐下" || dir.y < -.5f || Vector3.Dot(dir, front) < .3f || note && worst.TryGetValue(x.moves[p], out var w) && out2 <= w.n) return; if (note) worst[x.moves[p]] = (out2, p, dir); else if (before[p] > calmOf(p) * 2 && out2 > rough.n) rough = (out2, p, dir);
         });
         return sum;
     };
